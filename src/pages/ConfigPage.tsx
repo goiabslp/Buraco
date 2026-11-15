@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { User, Play, Trophy, AlertTriangle, RotateCcw } from 'lucide-react';
+import { User, Play, Trophy, AlertTriangle, BookOpen } from 'lucide-react';
 import type { PartidaSalva } from '../App';
+import { HISTORICO_JOGOS } from '../data/historicoJogos';
 
 interface ConfigPageProps {
   onIniciar: (jogadoresAzul: string[], jogadoresVerde: string[], meta: number, vulnerabilidade: number) => void;
@@ -22,18 +23,27 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
   // Vulnerabilidade
   const [vulnerabilidadePontos, setVulnerabilidadePontos] = useState<number>(1500);
 
-  // Partidas recentes salvas localmente
-  const [partidasSalvas, setPartidasSalvas] = useState<PartidaSalva[]>([]);
+  // Histórico de jogos salvos (carregado do código e sincronizado com o LocalStorage)
+  const [partidasSalvas, setPartidasSalvas] = useState<PartidaSalva[]>(HISTORICO_JOGOS);
 
   useEffect(() => {
     const salvasRaw = localStorage.getItem('buraco_partidas_recentes');
+    let listaLocalStorage: PartidaSalva[] = [];
     if (salvasRaw) {
       try {
-        setPartidasSalvas(JSON.parse(salvasRaw));
+        listaLocalStorage = JSON.parse(salvasRaw);
       } catch (e) {
         console.error('Erro ao ler partidas recentes', e);
       }
     }
+
+    // Mescla as partidas do código com as do localStorage sem duplicação
+    const idsPresentes = new Set(listaLocalStorage.map(p => p.id));
+    const partidasDoCodigo = HISTORICO_JOGOS.filter(p => !idsPresentes.has(p.id));
+    const todasPartidas = [...listaLocalStorage, ...partidasDoCodigo];
+
+    setPartidasSalvas(todasPartidas);
+    localStorage.setItem('buraco_partidas_recentes', JSON.stringify(todasPartidas));
   }, []);
 
   const handleMudarNumJogadores = (num: 1 | 2) => {
@@ -328,12 +338,15 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
         </div>
       </form>
 
-      {/* PARTIDAS RECENTES */}
+      {/* HISTÓRICO DE JOGOS (SALVO NO CÓDIGO) */}
       {partidasSalvas.length > 0 && (
         <div className="glass-panel config-settings-card recent-matches-card">
           <div className="settings-header">
-            <RotateCcw className="settings-icon text-muted" size={22} />
-            <h2>Partidas Recentes</h2>
+            <BookOpen className="settings-icon text-muted" size={22} />
+            <h2>Histórico de Jogos</h2>
+            <span className="history-count-badge" style={{ marginLeft: 'auto', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              {partidasSalvas.length} jogo(s) registrado(s)
+            </span>
           </div>
           <div className="settings-body recent-matches-list">
             {partidasSalvas.map((p) => {
@@ -354,6 +367,11 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
                         {p.timeAzul.pontuacaoTotal} pts vs {p.timeVerde.pontuacaoTotal} pts
                       </span>
                       <span className="recent-match-date">{p.data}</span>
+                      {finalizada && p.vencedor && (
+                        <span className={`recent-match-winner-tag text-${p.vencedor}`}>
+                          🏆 {p.vencedor === 'azul' ? nomesAzul : nomesVerde}
+                        </span>
+                      )}
                       <span className={`recent-match-status-tag ${finalizada ? 'status-finished' : 'status-ongoing'}`}>
                         {finalizada ? 'Finalizada' : 'Em Andamento'}
                       </span>

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { ConfigPage } from './pages/ConfigPage';
 import { PartidaPage } from './pages/PartidaPage';
+import { HISTORICO_JOGOS } from './data/historicoJogos';
 
 export interface Jogador {
   nome: string;
@@ -97,10 +98,10 @@ function App() {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(estado));
   }, [estado]);
 
-  // Chave do LocalStorage para histórico de partidas recentes
+  // Chave do LocalStorage para histórico de partidas
   const RECENTES_STORAGE_KEY = 'buraco_partidas_recentes';
 
-  // Salva ou atualiza a partida atual no histórico de partidas recentes (mantém as últimas 3)
+  // Salva ou atualiza a partida atual no histórico de partidas e sincroniza com o código
   useEffect(() => {
     if (estado.status !== 'config' && estado.id) {
       const salvasRaw = localStorage.getItem(RECENTES_STORAGE_KEY);
@@ -111,6 +112,11 @@ function App() {
         } catch (e) {
           console.error('Erro ao ler partidas recentes', e);
         }
+      }
+
+      // Se salvas estiver vazio, inicializa com o histórico fixo do código
+      if (salvas.length === 0 && HISTORICO_JOGOS.length > 0) {
+        salvas = [...HISTORICO_JOGOS];
       }
 
       const index = salvas.findIndex((p) => p.id === estado.id);
@@ -135,10 +141,18 @@ function App() {
       // Sempre coloca a partida mais recentemente atualizada no topo
       salvas.unshift(partidaDados);
 
-      // Mantém no máximo 3 partidas
-      salvas = salvas.slice(0, 3);
-
       localStorage.setItem(RECENTES_STORAGE_KEY, JSON.stringify(salvas));
+
+      // Salva no próprio arquivo de código (src/data/historicoJogos.ts) via API do Vite
+      if (estado.status === 'finalizado') {
+        fetch('/api/salvar-historico', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(partidaDados),
+        }).catch(() => {
+          // Fallback se estiver rodando fora do servidor Vite
+        });
+      }
     }
   }, [estado]);
 

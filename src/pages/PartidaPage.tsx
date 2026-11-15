@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2 } from 'lucide-react';
+import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X } from 'lucide-react';
 import type { Equipe, Rodada } from '../App';
 
 interface PartidaPageProps {
@@ -42,6 +42,16 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
 
   // Estados locais para controlar confirmação de reiniciar
   const [confirmarReiniciarAberto, setConfirmarReiniciarAberto] = useState(false);
+
+  // Estado local para controlar se o modal de vitória está aberto
+  const [modalVencedorAberto, setModalVencedorAberto] = useState(true);
+
+  // Efeito para reabrir o modal sempre que o status se tornar finalizado
+  useEffect(() => {
+    if (status === 'finalizado') {
+      setModalVencedorAberto(true);
+    }
+  }, [status]);
 
   // Estados para animação dos placares
   const [animarAzul, setAnimarAzul] = useState(false);
@@ -294,6 +304,38 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           </div>
         </div>
       </header>
+
+      {/* BANNER DE PARTIDA FINALIZADA (exibido quando o modal é fechado) */}
+      {status === 'finalizado' && vencedor && !modalVencedorAberto && (
+        <div className="finished-banner glass-panel fade-in">
+          <div className="finished-banner-content">
+            <Trophy className="finished-trophy-icon" size={26} />
+            <div className="finished-banner-text">
+              <span className="finished-banner-title">Partida Finalizada!</span>
+              <span className="finished-banner-desc">
+                Campeão: <strong className={`text-${vencedor}`}>{vencedor === 'azul' ? nomeAzulExibicao : nomeVerdeExibicao}</strong> ({vencedor === 'azul' ? timeAzul.pontuacaoTotal : timeVerde.pontuacaoTotal} pts) vs {vencedor === 'azul' ? nomeVerdeExibicao : nomeAzulExibicao} ({vencedor === 'azul' ? timeVerde.pontuacaoTotal : timeAzul.pontuacaoTotal} pts)
+              </span>
+            </div>
+          </div>
+          <div className="finished-banner-actions">
+            <button 
+              type="button" 
+              className="btn btn-warning btn-sm"
+              onClick={() => setModalVencedorAberto(true)}
+              title="Reabrir tela de comemoração do vencedor"
+            >
+              <Trophy size={14} /> Ver Campeão
+            </button>
+            <button 
+              type="button" 
+              className={`btn ${vencedor === 'azul' ? 'btn-azul' : 'btn-verde'} btn-sm`}
+              onClick={onReiniciar}
+            >
+              Nova Partida
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ÁREA DE CONTROLES E LANÇAMENTO */}
       <div className="controls-grid">
@@ -548,8 +590,8 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
       )}
 
       {/* MODAL COMEMORATIVO / ANÚNCIO DE VENCEDOR */}
-      {status === 'finalizado' && vencedor && (
-        <div className="modal-overlay">
+      {status === 'finalizado' && vencedor && modalVencedorAberto && (
+        <div className="modal-overlay" onClick={() => setModalVencedorAberto(false)}>
           {/* Confetes / Naipes Caindo no plano de fundo do modal */}
           <div className="confetti-container">
             {Array.from({ length: 60 }).map((_, idx) => {
@@ -581,7 +623,21 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             })}
           </div>
 
-          <div className="glass-panel modal-content winner-modal winner-glow">
+          <div 
+            className="glass-panel modal-content winner-modal winner-glow"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Botão Fechar Modal (X) */}
+            <button
+              type="button"
+              className="modal-close-btn"
+              onClick={() => setModalVencedorAberto(false)}
+              title="Fechar e ver placar completo"
+              aria-label="Fechar modal de vitória"
+            >
+              <X size={18} />
+            </button>
+
             <div className={`card-header-accent ${vencedor === 'azul' ? 'bg-azul' : 'bg-verde'}`}></div>
             <div className="trophy-cup-wrapper">
               <Award className={`icon-winner-${vencedor}`} size={64} />
@@ -600,12 +656,24 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
               {vencedor === 'azul' ? nomeAzulExibicao : nomeVerdeExibicao}
             </div>
 
-            {/* Pontuação do Vencedor em Destaque Gigante */}
-            <div className="winner-score-giant-wrapper text-center">
-              <span className="winner-score-label">PONTUAÇÃO FINAL</span>
-              <div className={`winner-score-giant-value text-${vencedor}`}>
-                {vencedor === 'azul' ? timeAzul.pontuacaoTotal : timeVerde.pontuacaoTotal}
-                <span className="winner-score-pts"> PTS</span>
+            {/* Placar Final das Duas Equipes */}
+            <div className="winner-both-scores-wrapper">
+              <div className={`winner-team-score-card ${vencedor === 'azul' ? 'is-winner' : ''}`}>
+                {vencedor === 'azul' && <div className="winner-crown-badge">CAMPEÃO 🏆</div>}
+                <span className="winner-team-name-card text-azul">{nomeAzulExibicao}</span>
+                <div className="winner-score-num text-azul">
+                  {timeAzul.pontuacaoTotal} <span className="winner-score-pts-sm">PTS</span>
+                </div>
+              </div>
+
+              <div className="winner-scores-divider">VS</div>
+
+              <div className={`winner-team-score-card ${vencedor === 'verde' ? 'is-winner' : ''}`}>
+                {vencedor === 'verde' && <div className="winner-crown-badge">CAMPEÃO 🏆</div>}
+                <span className="winner-team-name-card text-verde">{nomeVerdeExibicao}</span>
+                <div className="winner-score-num text-verde">
+                  {timeVerde.pontuacaoTotal} <span className="winner-score-pts-sm">PTS</span>
+                </div>
               </div>
             </div>
 
@@ -616,6 +684,15 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             </div>
 
             <div className="winner-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setModalVencedorAberto(false)}
+                title="Fechar modal e ver o placar completo"
+              >
+                Ver Placar Completo
+              </button>
+
               <button
                 type="button"
                 className="btn btn-secondary"
