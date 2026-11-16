@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X } from 'lucide-react';
-import type { Equipe, Rodada } from '../App';
+import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users } from 'lucide-react';
+import type { Equipe, Rodada, JogadorOrdem } from '../App';
 
 interface PartidaPageProps {
   timeAzul: Equipe;
@@ -12,10 +12,14 @@ interface PartidaPageProps {
   vencedor: 'azul' | 'verde' | null;
   pontosTemporariosAzul: number[];
   pontosTemporariosVerde: number[];
+  ordemJogadores: JogadorOrdem[];
+  ordemDefinida?: boolean;
+  onSalvarOrdem: (novaOrdem: JogadorOrdem[]) => void;
   onLancarPontos: (time: 'azul' | 'verde', pontos: number) => void;
   onConfirmarRodada: () => void;
   onDesfazer: () => void;
   onReiniciar: () => void;
+  onNovaPartidaMesmosJogadores: () => void;
   onLimparPontos: (time: 'azul' | 'verde') => void;
 }
 
@@ -29,10 +33,14 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   vencedor,
   pontosTemporariosAzul,
   pontosTemporariosVerde,
+  ordemJogadores,
+  ordemDefinida,
+  onSalvarOrdem,
   onLancarPontos,
   onConfirmarRodada,
   onDesfazer,
   onReiniciar,
+  onNovaPartidaMesmosJogadores,
   onLimparPontos,
 }) => {
   // Estados locais para controlar o Modal de Pontuação
@@ -43,8 +51,47 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   // Estados locais para controlar confirmação de reiniciar
   const [confirmarReiniciarAberto, setConfirmarReiniciarAberto] = useState(false);
 
+  // Estado local para confirmação de Nova Partida (perguntar se continua com os mesmos jogadores)
+  const [modalNovaPartidaAberto, setModalNovaPartidaAberto] = useState(false);
+
   // Estado local para controlar se o modal de vitória está aberto
   const [modalVencedorAberto, setModalVencedorAberto] = useState(true);
+
+  // Estados para o modal de organização dos jogadores (1 a 4)
+  const [modalOrdemAberto, setModalOrdemAberto] = useState(!ordemDefinida && ordemJogadores.length > 0);
+  const [ordemEdicao, setOrdemEdicao] = useState<JogadorOrdem[]>(ordemJogadores);
+
+  useEffect(() => {
+    setOrdemEdicao(ordemJogadores);
+  }, [ordemJogadores]);
+
+  useEffect(() => {
+    if (!ordemDefinida && ordemJogadores.length > 0) {
+      setModalOrdemAberto(true);
+    }
+  }, [ordemDefinida, ordemJogadores.length]);
+
+  const handleMoverJogador = (index: number, direcao: 'cima' | 'baixo') => {
+    const novoIndex = direcao === 'cima' ? index - 1 : index + 1;
+    if (novoIndex < 0 || novoIndex >= ordemEdicao.length) return;
+
+    const novaLista = [...ordemEdicao];
+    const temp = novaLista[index];
+    novaLista[index] = novaLista[novoIndex];
+    novaLista[novoIndex] = temp;
+
+    const reordenada = novaLista.map((j, i) => ({
+      ...j,
+      numero: i + 1,
+    }));
+
+    setOrdemEdicao(reordenada);
+  };
+
+  const handleConfirmarOrdem = () => {
+    onSalvarOrdem(ordemEdicao);
+    setModalOrdemAberto(false);
+  };
 
   // Efeito para reabrir o modal sempre que o status se tornar finalizado
   useEffect(() => {
@@ -139,6 +186,9 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   };
 
   const rodadaAtual = rodadas.length + 1;
+  const totalJogadores = ordemJogadores.length || 4;
+  const indiceCarteador = (rodadaAtual - 1) % totalJogadores;
+  const carteadorAtual = ordemJogadores && ordemJogadores.length > 0 ? ordemJogadores[indiceCarteador] : null;
 
   // Renderização da tabela de rodadas acumuladas
   const renderTabelaRodadas = () => {
@@ -166,6 +216,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           <thead>
             <tr>
               <th>Rodada</th>
+              <th>Dá as Cartas</th>
               <th>Time Azul ({nomeAzulExibicao})</th>
               <th>Time Verde ({nomeVerdeExibicao})</th>
             </tr>
@@ -174,10 +225,21 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             {rodadas.map((r) => {
               const azulPositivo = r.pontosAzul >= 0;
               const verdePositivo = r.pontosVerde >= 0;
+              const idxCarteadorRodada = (r.numero - 1) % totalJogadores;
+              const carteadorRodada = ordemJogadores && ordemJogadores.length > 0 ? ordemJogadores[idxCarteadorRodada] : null;
 
               return (
                 <tr key={r.numero} className="round-row">
                   <td className="round-num">RD {r.numero}</td>
+                  <td className="round-dealer-cell">
+                    {carteadorRodada ? (
+                      <span className={`round-dealer-tag dealer-tag-${carteadorRodada.time}`}>
+                        🎴 {carteadorRodada.nome} (#{carteadorRodada.numero})
+                      </span>
+                    ) : (
+                      <span className="text-muted">-</span>
+                    )}
+                  </td>
                   <td className={`round-score-change ${azulPositivo ? 'positivo' : 'negativo'}`}>
                     {azulPositivo ? `+${r.pontosAzul}` : r.pontosAzul}
                   </td>
@@ -190,12 +252,12 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           </tbody>
           <tfoot>
             <tr className="tfoot-row tfoot-total">
-              <td className="tfoot-metric">TOTAL ACUMULADO</td>
+              <td className="tfoot-metric" colSpan={2}>TOTAL ACUMULADO</td>
               <td className="tfoot-val azul-acc">{totalAzul} pts</td>
               <td className="tfoot-val verde-acc">{totalVerde} pts</td>
             </tr>
             <tr className="tfoot-row tfoot-diferenca">
-              <td className="tfoot-metric">DIFERENÇA ATUAL</td>
+              <td className="tfoot-metric" colSpan={2}>DIFERENÇA ATUAL</td>
               <td className="tfoot-val azul-acc" style={{ color: totalAzul > totalVerde ? '#60a5fa' : 'var(--text-muted)', fontWeight: totalAzul > totalVerde ? 800 : 'normal' }}>
                 {totalAzul > totalVerde ? `+${totalAzul - totalVerde} pts` : totalAzul === totalVerde ? '0 pts' : '-'}
               </td>
@@ -204,7 +266,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
               </td>
             </tr>
             <tr className="tfoot-row tfoot-vulnerabilidade">
-              <td className="tfoot-metric">FALTA P/ VULNERAR (Meta: {limiteVulnerabilidade})</td>
+              <td className="tfoot-metric" colSpan={2}>FALTA P/ VULNERAR (Meta: {limiteVulnerabilidade})</td>
               <td className={`tfoot-val ${faltaVulnerarAzul === 0 ? 'vulneravel-texto' : 'azul-acc'}`}>
                 {faltaVulnerarAzul === 0 ? 'VULNERÁVEL' : `${faltaVulnerarAzul} pts`}
               </td>
@@ -213,7 +275,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
               </td>
             </tr>
             <tr className="tfoot-row tfoot-meta">
-              <td className="tfoot-metric">RESTANTE PARA VITÓRIA (Meta: {metaPontos})</td>
+              <td className="tfoot-metric" colSpan={2}>RESTANTE PARA VITÓRIA (Meta: {metaPontos})</td>
               <td className={`tfoot-val ${faltaMetaAzul === 0 ? 'meta-atingida-texto' : 'azul-acc'}`}>
                 {faltaMetaAzul === 0 ? 'META ATINGIDA' : `${faltaMetaAzul} pts`}
               </td>
@@ -279,6 +341,21 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           </div>
         </div>
 
+        {/* INDICADOR DE QUEM DÁ AS CARTAS NA RODADA */}
+        {carteadorAtual && (
+          <div className="dealer-banner">
+            <div className="dealer-info">
+              <span className="dealer-icon">🎴</span>
+              <div className="dealer-text-single">
+                <span className="dealer-baralho-label">BARALHO:</span>
+                <span className={`dealer-player-highlight text-${carteadorAtual.time}`}>
+                  {carteadorAtual.nome.toUpperCase()}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* PLACAR PRINCIPAL */}
         <div className="scoreboard-grid">
           {/* Time Azul */}
@@ -329,7 +406,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             <button 
               type="button" 
               className={`btn ${vencedor === 'azul' ? 'btn-azul' : 'btn-verde'} btn-sm`}
-              onClick={onReiniciar}
+              onClick={() => setModalNovaPartidaAberto(true)}
             >
               Nova Partida
             </button>
@@ -640,7 +717,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
 
             <div className={`card-header-accent ${vencedor === 'azul' ? 'bg-azul' : 'bg-verde'}`}></div>
             <div className="trophy-cup-wrapper">
-              <Award className={`icon-winner-${vencedor}`} size={64} />
+              <Award className={`icon-winner-${vencedor}`} size={44} />
               {/* Estrelas cintilantes */}
               <div className="sparkle sparkle-1">★</div>
               <div className="sparkle sparkle-2">✦</div>
@@ -684,30 +761,171 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             </div>
 
             <div className="winner-actions">
+              <div className="winner-actions-secondary">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setModalVencedorAberto(false)}
+                  title="Fechar modal e ver o placar completo"
+                >
+                  Ver Placar
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={onDesfazer}
+                  title="Desfazer última jogada para continuar jogando"
+                >
+                  <Undo2 size={14} /> Desfazer
+                </button>
+              </div>
+              
               <button
                 type="button"
-                className="btn btn-secondary"
-                onClick={() => setModalVencedorAberto(false)}
-                title="Fechar modal e ver o placar completo"
+                className={`btn ${vencedor === 'azul' ? 'btn-azul' : 'btn-verde'}`}
+                onClick={() => setModalNovaPartidaAberto(true)}
               >
-                Ver Placar Completo
+                Nova Partida
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE ORGANIZAÇÃO DOS JOGADORES (1 A 4) */}
+      {modalOrdemAberto && (
+        <div className="modal-overlay">
+          <div className="glass-panel modal-content order-modal">
+            <div className="card-header-accent bg-azul"></div>
+            
+            <div className="order-modal-header">
+              <div className="order-icon-wrapper">
+                <Users size={28} className="text-azul" />
+              </div>
+              <h3 className="modal-title text-center">Organizar Jogadores (1 a 4)</h3>
+              <p className="order-modal-subtitle text-center">
+                Defina a ordem dos jogadores na mesa. Cada rodada indicará automaticamente quem deve dar as cartas nesta sequência.
+              </p>
+            </div>
+
+            <div className="order-list">
+              {ordemEdicao.map((jogador, index) => {
+                const isPrimeiro = index === 0;
+                const isUltimo = index === ordemEdicao.length - 1;
+
+                return (
+                  <div key={`${jogador.nome}-${index}`} className={`order-player-card card-${jogador.time}`}>
+                    <div className="order-number-badge">
+                      {jogador.numero}º
+                    </div>
+                    
+                    <div className="order-player-details">
+                      <span className="order-player-name">{jogador.nome}</span>
+                      <span className={`order-team-pill pill-${jogador.time}`}>
+                        {jogador.time === 'azul' ? 'Time Azul' : 'Time Verde'}
+                      </span>
+                    </div>
+
+                    <div className="order-move-actions">
+                      <button
+                        type="button"
+                        className="btn-order-move"
+                        disabled={isPrimeiro}
+                        onClick={() => handleMoverJogador(index, 'cima')}
+                        title="Subir posição"
+                      >
+                        <ChevronUp size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-order-move"
+                        disabled={isUltimo}
+                        onClick={() => handleMoverJogador(index, 'baixo')}
+                        title="Descer posição"
+                      >
+                        <ChevronDown size={16} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="order-rounds-hint">
+              <span className="hint-icon">💡</span>
+              <span>
+                <strong>Rodízio:</strong> Rd 1: {ordemEdicao[0]?.nome || 'Jogador 1'} • Rd 2: {ordemEdicao[1]?.nome || 'Jogador 2'} • Rd 3: {ordemEdicao[2]?.nome || 'Jogador 3'} • Rd 4: {ordemEdicao[3]?.nome || 'Jogador 4'}
+              </span>
+            </div>
+
+            <div className="modal-actions full-width-actions" style={{ marginTop: '1.25rem' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleConfirmarOrdem}
+              >
+                Confirmar Ordem
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE CONFIRMAÇÃO DE NOVA PARTIDA (PERGUNTAR SE DESEJA CONTINUAR COM OS MESMOS JOGADORES) */}
+      {modalNovaPartidaAberto && (
+        <div className="modal-overlay">
+          <div className="glass-panel modal-content new-match-modal">
+            <div className="card-header-accent bg-azul"></div>
+            <div className="new-match-icon-wrapper">
+              <Users size={28} className="text-azul" />
+            </div>
+            
+            <h3 className="modal-title text-center">Nova Partida</h3>
+            <p className="modal-question text-center">
+              Deseja continuar com os <strong>mesmos jogadores</strong>?
+            </p>
+
+            <div className="new-match-teams-preview">
+              <div className="new-match-team-card card-azul">
+                <span className="order-team-pill pill-azul">Time Azul</span>
+                <strong className="text-azul">{nomeAzulExibicao}</strong>
+              </div>
+              <div className="new-match-team-card card-verde">
+                <span className="order-team-pill pill-verde">Time Verde</span>
+                <strong className="text-verde">{nomeVerdeExibicao}</strong>
+              </div>
+            </div>
+
+            <div className="new-match-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setModalNovaPartidaAberto(false);
+                  onNovaPartidaMesmosJogadores();
+                }}
+              >
+                <Users size={16} /> Sim, Mesmos Jogadores
               </button>
 
               <button
                 type="button"
                 className="btn btn-secondary"
-                onClick={onDesfazer}
-                title="Desfazer última jogada para continuar jogando"
+                onClick={() => {
+                  setModalNovaPartidaAberto(false);
+                  onReiniciar();
+                }}
               >
-                <Undo2 size={16} /> Desfazer Rodada
+                <RotateCcw size={16} /> Trocar Jogadores
               </button>
-              
+
               <button
                 type="button"
-                className={`btn ${vencedor === 'azul' ? 'btn-azul' : 'btn-verde'}`}
-                onClick={onReiniciar}
+                className="btn btn-ghost"
+                onClick={() => setModalNovaPartidaAberto(false)}
               >
-                Nova Partida
+                Cancelar
               </button>
             </div>
           </div>

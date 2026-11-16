@@ -33,6 +33,12 @@ const normalizarPontosTemp = (val: unknown): number[] => {
   return [];
 };
 
+export interface JogadorOrdem {
+  nome: string;
+  time: 'azul' | 'verde';
+  numero: number;
+}
+
 const ESTADO_INICIAL: JogoEstado = {
   timeAzul: { jogadores: [], pontuacaoTotal: 0 },
   timeVerde: { jogadores: [], pontuacaoTotal: 0 },
@@ -44,6 +50,8 @@ const ESTADO_INICIAL: JogoEstado = {
   pontosTemporariosAzul: [],
   pontosTemporariosVerde: [],
   ordemLancamentos: [],
+  ordemJogadores: [],
+  ordemDefinida: false,
 };
 
 export interface PartidaSalva {
@@ -56,6 +64,7 @@ export interface PartidaSalva {
   pontosVulnerabilidade: number;
   status: 'jogando' | 'finalizado';
   vencedor: 'azul' | 'verde' | null;
+  ordemJogadores?: JogadorOrdem[];
 }
 
 interface JogoEstado {
@@ -70,6 +79,8 @@ interface JogoEstado {
   pontosTemporariosAzul: number[];
   pontosTemporariosVerde: number[];
   ordemLancamentos?: Array<'azul' | 'verde'>;
+  ordemJogadores?: JogadorOrdem[];
+  ordemDefinida?: boolean;
 }
 
 function App() {
@@ -130,7 +141,8 @@ function App() {
         metaPontos: estado.metaPontos,
         pontosVulnerabilidade: estado.pontosVulnerabilidade,
         status: estado.status,
-        vencedor: estado.vencedor
+        vencedor: estado.vencedor,
+        ordemJogadores: estado.ordemJogadores,
       };
 
       if (index !== -1) {
@@ -158,6 +170,22 @@ function App() {
 
   // Carregar uma partida para continuar ou acessar
   const carregarPartida = (partida: PartidaSalva) => {
+    let ordem = partida.ordemJogadores;
+    if (!ordem || ordem.length === 0) {
+      const az = partida.timeAzul.jogadores;
+      const vd = partida.timeVerde.jogadores;
+      ordem = [];
+      if (az.length >= 2 && vd.length >= 2) {
+        ordem.push({ nome: az[0].nome, time: 'azul', numero: 1 });
+        ordem.push({ nome: vd[0].nome, time: 'verde', numero: 2 });
+        ordem.push({ nome: az[1].nome, time: 'azul', numero: 3 });
+        ordem.push({ nome: vd[1].nome, time: 'verde', numero: 4 });
+      } else {
+        ordem.push({ nome: az[0]?.nome || 'Jogador 1', time: 'azul', numero: 1 });
+        ordem.push({ nome: vd[0]?.nome || 'Jogador 2', time: 'verde', numero: 2 });
+      }
+    }
+
     setEstado({
       id: partida.id,
       timeAzul: partida.timeAzul,
@@ -170,6 +198,8 @@ function App() {
       pontosTemporariosAzul: [],
       pontosTemporariosVerde: [],
       ordemLancamentos: [],
+      ordemJogadores: ordem,
+      ordemDefinida: true,
     });
   };
 
@@ -194,6 +224,18 @@ function App() {
       pontuacaoTotal: 0,
     };
 
+    // Monta a ordem inicial dos jogadores (1 a 4)
+    const ordemInicial: JogadorOrdem[] = [];
+    if (jogadoresAzul.length >= 2 && jogadoresVerde.length >= 2) {
+      ordemInicial.push({ nome: jogadoresAzul[0], time: 'azul', numero: 1 });
+      ordemInicial.push({ nome: jogadoresVerde[0], time: 'verde', numero: 2 });
+      ordemInicial.push({ nome: jogadoresAzul[1], time: 'azul', numero: 3 });
+      ordemInicial.push({ nome: jogadoresVerde[1], time: 'verde', numero: 4 });
+    } else {
+      ordemInicial.push({ nome: jogadoresAzul[0] || 'Jogador 1', time: 'azul', numero: 1 });
+      ordemInicial.push({ nome: jogadoresVerde[0] || 'Jogador 2', time: 'verde', numero: 2 });
+    }
+
     setEstado({
       id,
       timeAzul,
@@ -206,7 +248,18 @@ function App() {
       pontosTemporariosAzul: [],
       pontosTemporariosVerde: [],
       ordemLancamentos: [],
+      ordemJogadores: ordemInicial,
+      ordemDefinida: false, // Abre o modal no início da partida para organizar os jogadores de 1 a 4
     });
+  };
+
+  // Salvar organização dos jogadores de 1 a 4
+  const salvarOrdemJogadores = (novaOrdem: JogadorOrdem[]) => {
+    setEstado((prev) => ({
+      ...prev,
+      ordemJogadores: novaOrdem,
+      ordemDefinida: true,
+    }));
   };
 
   // Lançar pontuação de um time (permite até 2 lançamentos por rodada para cada equipe)
@@ -347,9 +400,40 @@ function App() {
     });
   };
 
-  // Reiniciar Partida do zero
+  // Reiniciar Partida do zero (ir para tela inicial com novos jogadores)
   const reiniciarPartida = () => {
     setEstado(ESTADO_INICIAL);
+  };
+
+  // Iniciar uma nova partida mantendo os mesmos jogadores
+  const novaPartidaMesmosJogadores = () => {
+    setEstado((prev) => {
+      const id = Date.now().toString();
+      const timeAzul: Equipe = {
+        jogadores: prev.timeAzul.jogadores,
+        pontuacaoTotal: 0,
+      };
+      const timeVerde: Equipe = {
+        jogadores: prev.timeVerde.jogadores,
+        pontuacaoTotal: 0,
+      };
+
+      return {
+        id,
+        timeAzul,
+        timeVerde,
+        rodadas: [],
+        metaPontos: prev.metaPontos,
+        pontosVulnerabilidade: prev.pontosVulnerabilidade,
+        status: 'jogando',
+        vencedor: null,
+        pontosTemporariosAzul: [],
+        pontosTemporariosVerde: [],
+        ordemLancamentos: [],
+        ordemJogadores: prev.ordemJogadores,
+        ordemDefinida: false,
+      };
+    });
   };
 
   // Limpar lançamentos temporários de um time específico
@@ -391,10 +475,14 @@ function App() {
                 vencedor={estado.vencedor}
                 pontosTemporariosAzul={estado.pontosTemporariosAzul}
                 pontosTemporariosVerde={estado.pontosTemporariosVerde}
+                ordemJogadores={estado.ordemJogadores || []}
+                ordemDefinida={estado.ordemDefinida}
+                onSalvarOrdem={salvarOrdemJogadores}
                 onLancarPontos={lancarPontos}
                 onConfirmarRodada={confirmarRodada}
                 onDesfazer={desfazerUltimaAcao}
                 onReiniciar={reiniciarPartida}
+                onNovaPartidaMesmosJogadores={novaPartidaMesmosJogadores}
                 onLimparPontos={limparPontosTemporarios}
               />
             ) : (
