@@ -717,7 +717,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
 
             <div className={`card-header-accent ${vencedor === 'azul' ? 'bg-azul' : 'bg-verde'}`}></div>
             <div className="trophy-cup-wrapper">
-              <Award className={`icon-winner-${vencedor}`} size={44} />
+              <Award className={`icon-winner-${vencedor}`} size={56} />
               {/* Estrelas cintilantes */}
               <div className="sparkle sparkle-1">★</div>
               <div className="sparkle sparkle-2">✦</div>
