@@ -16,6 +16,7 @@ interface PartidaPageProps {
   ordemDefinida?: boolean;
   onSalvarOrdem: (novaOrdem: JogadorOrdem[]) => void;
   onLancarPontos: (time: 'azul' | 'verde', pontos: number) => void;
+  onAtalhoMenos300: (time: 'azul' | 'verde') => void;
   onConfirmarRodada: () => void;
   onDesfazer: () => void;
   onReiniciar: () => void;
@@ -37,6 +38,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   ordemDefinida,
   onSalvarOrdem,
   onLancarPontos,
+  onAtalhoMenos300,
   onConfirmarRodada,
   onDesfazer,
   onReiniciar,
@@ -104,12 +106,13 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   const [animarAzul, setAnimarAzul] = useState(false);
   const [animarVerde, setAnimarVerde] = useState(false);
 
-  // Verificação de avanço: cada equipe deve adicionar 2x os pontos na mesma rodada
-  const azulCompleto = pontosTemporariosAzul.length === 2;
-  const verdeCompleto = pontosTemporariosVerde.length === 2;
+  // Verificação de avanço: cada equipe deve adicionar 2x os pontos na mesma rodada, exceto quando aciona o atalho de -300 (inserção única)
+  const azulCompleto = pontosTemporariosAzul.length === 2 || (pontosTemporariosAzul.length === 1 && pontosTemporariosAzul[0] === -300);
+  const verdeCompleto = pontosTemporariosVerde.length === 2 || (pontosTemporariosVerde.length === 1 && pontosTemporariosVerde[0] === -300);
   const temAmbosLancamentos = azulCompleto && verdeCompleto;
 
   const formatarLancamentos = (pontos: number[]) => {
+    if (pontos.length === 1 && pontos[0] === -300) return '-300';
     if (pontos.length < 2) return '';
     const [p1, p2] = pontos;
     const sinal = p2 >= 0 ? `+ ${p2}` : `- ${Math.abs(p2)}`;
@@ -176,13 +179,18 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
     const valor = parseInt(valorTratado, 10);
     if (isNaN(valor)) return;
 
-    onLancarPontos(modalTime, valor);
+    const atuais = modalTime === 'azul' ? pontosTemporariosAzul : pontosTemporariosVerde;
+    if (atuais.length === 0 && valor === -300) {
+      onAtalhoMenos300(modalTime);
+    } else {
+      onLancarPontos(modalTime, valor);
+    }
     setModalAberto(false);
     setModalTime(null);
   };
 
   const handleAtalhoMenos300 = (time: 'azul' | 'verde') => {
-    onLancarPontos(time, -300);
+    onAtalhoMenos300(time);
   };
 
   const rodadaAtual = rodadas.length + 1;
@@ -427,6 +435,10 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             <div className="round-status-box">
               {pontosTemporariosAzul.length === 0 ? (
                 <div className="status-pending">Aguardando lançamentos (0/2)...</div>
+              ) : pontosTemporariosAzul.length === 1 && pontosTemporariosAzul[0] === -300 ? (
+                <div className="status-launched-azul">
+                  <CheckCircle2 size={16} /> Lançado: <span>-300 pts</span>
+                </div>
               ) : pontosTemporariosAzul.length === 1 ? (
                 <div className="status-launched-azul">
                   <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemporariosAzul[0]} pts</span>
@@ -487,6 +499,10 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             <div className="round-status-box">
               {pontosTemporariosVerde.length === 0 ? (
                 <div className="status-pending">Aguardando lançamentos (0/2)...</div>
+              ) : pontosTemporariosVerde.length === 1 && pontosTemporariosVerde[0] === -300 ? (
+                <div className="status-launched-verde">
+                  <CheckCircle2 size={16} /> Lançado: <span>-300 pts</span>
+                </div>
               ) : pontosTemporariosVerde.length === 1 ? (
                 <div className="status-launched-verde">
                   <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemporariosVerde[0]} pts</span>

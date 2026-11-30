@@ -262,13 +262,15 @@ function App() {
     }));
   };
 
-  // Lançar pontuação de um time (permite até 2 lançamentos por rodada para cada equipe)
+  // Lançar pontuação de um time (permite até 2 lançamentos por rodada para cada equipe, ou inserção única de -300)
   const lancarPontos = (time: 'azul' | 'verde', pontos: number) => {
     setEstado((prev) => {
       if (prev.status === 'finalizado') return prev;
 
       const atuais = time === 'azul' ? prev.pontosTemporariosAzul : prev.pontosTemporariosVerde;
       if (atuais.length >= 2) return prev;
+      // Se já tinha lançamento único de -300, não permite segundo lançamento sem antes limpar
+      if (atuais.length === 1 && atuais[0] === -300) return prev;
 
       const novos = [...atuais, pontos];
 
@@ -281,11 +283,33 @@ function App() {
     });
   };
 
-  // Confirmar e computar a rodada finalizada (só avança quando cada equipe adicionar 2x os pontos)
+  // Atalho -300: Inserção única com pontuação total de -300 para a equipe
+  const atalhoMenos300 = (time: 'azul' | 'verde') => {
+    setEstado((prev) => {
+      if (prev.status === 'finalizado') return prev;
+
+      const novaOrdem = [...(prev.ordemLancamentos || []).filter(t => t !== time), time];
+
+      return {
+        ...prev,
+        pontosTemporariosAzul: time === 'azul' ? [-300] : prev.pontosTemporariosAzul,
+        pontosTemporariosVerde: time === 'verde' ? [-300] : prev.pontosTemporariosVerde,
+        ordemLancamentos: novaOrdem,
+      };
+    });
+  };
+
+  // Confirmar e computar a rodada finalizada (só avança quando cada equipe estiver completa)
   const confirmarRodada = () => {
     setEstado((prev) => {
       if (prev.status === 'finalizado') return prev;
-      if (prev.pontosTemporariosAzul.length < 2 || prev.pontosTemporariosVerde.length < 2) return prev;
+
+      const azulCompleto = prev.pontosTemporariosAzul.length === 2 || 
+        (prev.pontosTemporariosAzul.length === 1 && prev.pontosTemporariosAzul[0] === -300);
+      const verdeCompleto = prev.pontosTemporariosVerde.length === 2 || 
+        (prev.pontosTemporariosVerde.length === 1 && prev.pontosTemporariosVerde[0] === -300);
+
+      if (!azulCompleto || !verdeCompleto) return prev;
 
       const somaAzul = prev.pontosTemporariosAzul.reduce((acc, val) => acc + val, 0);
       const somaVerde = prev.pontosTemporariosVerde.reduce((acc, val) => acc + val, 0);
@@ -479,6 +503,7 @@ function App() {
                 ordemDefinida={estado.ordemDefinida}
                 onSalvarOrdem={salvarOrdemJogadores}
                 onLancarPontos={lancarPontos}
+                onAtalhoMenos300={atalhoMenos300}
                 onConfirmarRodada={confirmarRodada}
                 onDesfazer={desfazerUltimaAcao}
                 onReiniciar={reiniciarPartida}
