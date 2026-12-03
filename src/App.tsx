@@ -19,6 +19,10 @@ export interface Rodada {
   pontosVerde: number;
   acumuladoAzul: number;
   acumuladoVerde: number;
+  maoAzul?: number;
+  maoVerde?: number;
+  mortoAzul?: boolean;
+  mortoVerde?: boolean;
 }
 
 const LOCAL_STORAGE_KEY = 'buraco_score_app_state';
@@ -49,6 +53,10 @@ const ESTADO_INICIAL: JogoEstado = {
   vencedor: null,
   pontosTemporariosAzul: [],
   pontosTemporariosVerde: [],
+  pagarMaoAzul: 0,
+  pagarMaoVerde: 0,
+  pagarMortoAzul: false,
+  pagarMortoVerde: false,
   ordemLancamentos: [],
   ordemJogadores: [],
   ordemDefinida: false,
@@ -78,6 +86,10 @@ interface JogoEstado {
   vencedor: 'azul' | 'verde' | null;
   pontosTemporariosAzul: number[];
   pontosTemporariosVerde: number[];
+  pagarMaoAzul?: number;
+  pagarMaoVerde?: number;
+  pagarMortoAzul?: boolean;
+  pagarMortoVerde?: boolean;
   ordemLancamentos?: Array<'azul' | 'verde'>;
   ordemJogadores?: JogadorOrdem[];
   ordemDefinida?: boolean;
@@ -197,6 +209,10 @@ function App() {
       vencedor: partida.vencedor,
       pontosTemporariosAzul: [],
       pontosTemporariosVerde: [],
+      pagarMaoAzul: 0,
+      pagarMaoVerde: 0,
+      pagarMortoAzul: false,
+      pagarMortoVerde: false,
       ordemLancamentos: [],
       ordemJogadores: ordem,
       ordemDefinida: true,
@@ -247,6 +263,10 @@ function App() {
       vencedor: null,
       pontosTemporariosAzul: [],
       pontosTemporariosVerde: [],
+      pagarMaoAzul: 0,
+      pagarMaoVerde: 0,
+      pagarMortoAzul: false,
+      pagarMortoVerde: false,
       ordemLancamentos: [],
       ordemJogadores: ordemInicial,
       ordemDefinida: false, // Abre o modal no início da partida para organizar os jogadores de 1 a 4
@@ -299,6 +319,30 @@ function App() {
     });
   };
 
+  // Define o valor de "Pagar Mão" da equipe na rodada atual (valor positivo a ser debitado; 0 remove)
+  const definirPagarMao = (time: 'azul' | 'verde', valor: number) => {
+    setEstado((prev) => {
+      if (prev.status === 'finalizado') return prev;
+      return {
+        ...prev,
+        pagarMaoAzul: time === 'azul' ? valor : prev.pagarMaoAzul,
+        pagarMaoVerde: time === 'verde' ? valor : prev.pagarMaoVerde,
+      };
+    });
+  };
+
+  // Alterna o estado de "Pagar Morto" (-100 pontos) da equipe na rodada atual
+  const alternarPagarMorto = (time: 'azul' | 'verde') => {
+    setEstado((prev) => {
+      if (prev.status === 'finalizado') return prev;
+      return {
+        ...prev,
+        pagarMortoAzul: time === 'azul' ? !prev.pagarMortoAzul : prev.pagarMortoAzul,
+        pagarMortoVerde: time === 'verde' ? !prev.pagarMortoVerde : prev.pagarMortoVerde,
+      };
+    });
+  };
+
   // Confirmar e computar a rodada finalizada (só avança quando cada equipe estiver completa)
   const confirmarRodada = () => {
     setEstado((prev) => {
@@ -311,8 +355,17 @@ function App() {
 
       if (!azulCompleto || !verdeCompleto) return prev;
 
-      const somaAzul = prev.pontosTemporariosAzul.reduce((acc, val) => acc + val, 0);
-      const somaVerde = prev.pontosTemporariosVerde.reduce((acc, val) => acc + val, 0);
+      const maoAzul = prev.pagarMaoAzul || 0;
+      const maoVerde = prev.pagarMaoVerde || 0;
+      const mortoAzul = Boolean(prev.pagarMortoAzul);
+      const mortoVerde = Boolean(prev.pagarMortoVerde);
+
+      const somaAzulBase = prev.pontosTemporariosAzul.reduce((acc, val) => acc + val, 0);
+      const somaVerdeBase = prev.pontosTemporariosVerde.reduce((acc, val) => acc + val, 0);
+
+      // Subtrai Mão e Morto apenas se acionados na rodada
+      const somaAzul = somaAzulBase - maoAzul - (mortoAzul ? 100 : 0);
+      const somaVerde = somaVerdeBase - maoVerde - (mortoVerde ? 100 : 0);
 
       const acumuladoAzul = prev.timeAzul.pontuacaoTotal + somaAzul;
       const acumuladoVerde = prev.timeVerde.pontuacaoTotal + somaVerde;
@@ -323,6 +376,10 @@ function App() {
         pontosVerde: somaVerde,
         acumuladoAzul,
         acumuladoVerde,
+        ...(maoAzul > 0 ? { maoAzul } : {}),
+        ...(maoVerde > 0 ? { maoVerde } : {}),
+        ...(mortoAzul ? { mortoAzul: true } : {}),
+        ...(mortoVerde ? { mortoVerde: true } : {}),
       };
 
       const novasRodadas = [...prev.rodadas, novaRodada];
@@ -361,6 +418,10 @@ function App() {
         rodadas: novasRodadas,
         pontosTemporariosAzul: [],
         pontosTemporariosVerde: [],
+        pagarMaoAzul: 0,
+        pagarMaoVerde: 0,
+        pagarMortoAzul: false,
+        pagarMortoVerde: false,
         ordemLancamentos: [],
         status,
         vencedor,
@@ -389,12 +450,23 @@ function App() {
         };
       }
 
-      // 1.1 Se há pontos temporários sem registro de ordem (ex: legado), limpa todos
-      if (prev.pontosTemporariosAzul.length > 0 || prev.pontosTemporariosVerde.length > 0) {
+      // 1.1 Se há pontos temporários ou débitos sem registro de ordem, limpa todos
+      if (
+        prev.pontosTemporariosAzul.length > 0 ||
+        prev.pontosTemporariosVerde.length > 0 ||
+        (prev.pagarMaoAzul || 0) > 0 ||
+        (prev.pagarMaoVerde || 0) > 0 ||
+        prev.pagarMortoAzul ||
+        prev.pagarMortoVerde
+      ) {
         return {
           ...prev,
           pontosTemporariosAzul: [],
           pontosTemporariosVerde: [],
+          pagarMaoAzul: 0,
+          pagarMaoVerde: 0,
+          pagarMortoAzul: false,
+          pagarMortoVerde: false,
           ordemLancamentos: [],
         };
       }
@@ -453,6 +525,10 @@ function App() {
         vencedor: null,
         pontosTemporariosAzul: [],
         pontosTemporariosVerde: [],
+        pagarMaoAzul: 0,
+        pagarMaoVerde: 0,
+        pagarMortoAzul: false,
+        pagarMortoVerde: false,
         ordemLancamentos: [],
         ordemJogadores: prev.ordemJogadores,
         ordemDefinida: false,
@@ -460,14 +536,26 @@ function App() {
     });
   };
 
-  // Limpar lançamentos temporários de um time específico
+  // Limpar lançamentos temporários (incluindo Mão e Morto) de um time específico
   const limparPontosTemporarios = (time: 'azul' | 'verde') => {
     setEstado((prev) => {
       const novaOrdem = (prev.ordemLancamentos || []).filter(t => t !== time);
       if (time === 'azul') {
-        return { ...prev, pontosTemporariosAzul: [], ordemLancamentos: novaOrdem };
+        return {
+          ...prev,
+          pontosTemporariosAzul: [],
+          pagarMaoAzul: 0,
+          pagarMortoAzul: false,
+          ordemLancamentos: novaOrdem,
+        };
       } else {
-        return { ...prev, pontosTemporariosVerde: [], ordemLancamentos: novaOrdem };
+        return {
+          ...prev,
+          pontosTemporariosVerde: [],
+          pagarMaoVerde: 0,
+          pagarMortoVerde: false,
+          ordemLancamentos: novaOrdem,
+        };
       }
     });
   };
@@ -499,11 +587,17 @@ function App() {
                 vencedor={estado.vencedor}
                 pontosTemporariosAzul={estado.pontosTemporariosAzul}
                 pontosTemporariosVerde={estado.pontosTemporariosVerde}
+                pagarMaoAzul={estado.pagarMaoAzul || 0}
+                pagarMaoVerde={estado.pagarMaoVerde || 0}
+                pagarMortoAzul={Boolean(estado.pagarMortoAzul)}
+                pagarMortoVerde={Boolean(estado.pagarMortoVerde)}
                 ordemJogadores={estado.ordemJogadores || []}
                 ordemDefinida={estado.ordemDefinida}
                 onSalvarOrdem={salvarOrdemJogadores}
                 onLancarPontos={lancarPontos}
                 onAtalhoMenos300={atalhoMenos300}
+                onDefinirPagarMao={definirPagarMao}
+                onAlternarPagarMorto={alternarPagarMorto}
                 onConfirmarRodada={confirmarRodada}
                 onDesfazer={desfazerUltimaAcao}
                 onReiniciar={reiniciarPartida}

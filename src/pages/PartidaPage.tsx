@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users } from 'lucide-react';
+import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users, List } from 'lucide-react';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 
 interface PartidaPageProps {
@@ -12,11 +12,17 @@ interface PartidaPageProps {
   vencedor: 'azul' | 'verde' | null;
   pontosTemporariosAzul: number[];
   pontosTemporariosVerde: number[];
+  pagarMaoAzul: number;
+  pagarMaoVerde: number;
+  pagarMortoAzul: boolean;
+  pagarMortoVerde: boolean;
   ordemJogadores: JogadorOrdem[];
   ordemDefinida?: boolean;
   onSalvarOrdem: (novaOrdem: JogadorOrdem[]) => void;
   onLancarPontos: (time: 'azul' | 'verde', pontos: number) => void;
   onAtalhoMenos300: (time: 'azul' | 'verde') => void;
+  onDefinirPagarMao: (time: 'azul' | 'verde', valor: number) => void;
+  onAlternarPagarMorto: (time: 'azul' | 'verde') => void;
   onConfirmarRodada: () => void;
   onDesfazer: () => void;
   onReiniciar: () => void;
@@ -34,11 +40,17 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   vencedor,
   pontosTemporariosAzul,
   pontosTemporariosVerde,
+  pagarMaoAzul,
+  pagarMaoVerde,
+  pagarMortoAzul,
+  pagarMortoVerde,
   ordemJogadores,
   ordemDefinida,
   onSalvarOrdem,
   onLancarPontos,
   onAtalhoMenos300,
+  onDefinirPagarMao,
+  onAlternarPagarMorto,
   onConfirmarRodada,
   onDesfazer,
   onReiniciar,
@@ -50,11 +62,20 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   const [modalTime, setModalTime] = useState<'azul' | 'verde' | null>(null);
   const [pontosInput, setPontosInput] = useState<string>('');
 
+  // Estados locais para controlar o Modal de Pagar Mão
+  const [modalMaoAberto, setModalMaoAberto] = useState(false);
+  const [modalMaoTime, setModalMaoTime] = useState<'azul' | 'verde' | null>(null);
+  const [maoInput, setMaoInput] = useState<string>('');
+  const [maoErro, setMaoErro] = useState<string>('');
+
   // Estados locais para controlar confirmação de reiniciar
   const [confirmarReiniciarAberto, setConfirmarReiniciarAberto] = useState(false);
 
   // Estado local para confirmação de Nova Partida (perguntar se continua com os mesmos jogadores)
   const [modalNovaPartidaAberto, setModalNovaPartidaAberto] = useState(false);
+
+  // Estado local para exibir/ocultar a tabela de rodadas no mobile
+  const [historicoAberto, setHistoricoAberto] = useState(false);
 
   // Estado local para controlar se o modal de vitória está aberto
   const [modalVencedorAberto, setModalVencedorAberto] = useState(true);
@@ -193,6 +214,51 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
     onAtalhoMenos300(time);
   };
 
+  // Abre modal de Pagar Mão para um time específico
+  const abrirModalMao = (time: 'azul' | 'verde') => {
+    const valorAtual = time === 'azul' ? pagarMaoAzul : pagarMaoVerde;
+    setModalMaoTime(time);
+    setMaoInput(valorAtual > 0 ? String(valorAtual) : '');
+    setMaoErro('');
+    setModalMaoAberto(true);
+  };
+
+  // Aceita apenas dígitos positivos no campo de Pagar Mão
+  const handleMudarMaoInput = (valor: string) => {
+    if (/^\d*$/.test(valor)) {
+      setMaoInput(valor);
+      if (maoErro) setMaoErro('');
+    }
+  };
+
+  // Valida que o valor termina em 0 ou 5 (múltiplo de 5) e aplica o débito
+  const handleConfirmarMao = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!modalMaoTime) return;
+
+    const valorTratado = maoInput.trim();
+    if (valorTratado === '') {
+      setMaoErro('Digite um valor de pontos (ex: 100 ou 195).');
+      return;
+    }
+
+    const valor = parseInt(valorTratado, 10);
+    if (isNaN(valor) || valor <= 0) {
+      setMaoErro('O valor deve ser maior que zero.');
+      return;
+    }
+
+    if (valor % 5 !== 0) {
+      setMaoErro('O valor deve terminar em 0 ou 5 (ex: 100 ou 195).');
+      return;
+    }
+
+    onDefinirPagarMao(modalMaoTime, valor);
+    setModalMaoAberto(false);
+    setModalMaoTime(null);
+    setMaoErro('');
+  };
+
   const rodadaAtual = rodadas.length + 1;
   const totalJogadores = ordemJogadores.length || 4;
   const indiceCarteador = (rodadaAtual - 1) % totalJogadores;
@@ -249,10 +315,30 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                     )}
                   </td>
                   <td className={`round-score-change ${azulPositivo ? 'positivo' : 'negativo'}`}>
-                    {azulPositivo ? `+${r.pontosAzul}` : r.pontosAzul}
+                    <div>{azulPositivo ? `+${r.pontosAzul}` : r.pontosAzul}</div>
+                    {((r.maoAzul && r.maoAzul > 0) || r.mortoAzul) && (
+                      <div className="round-penalties">
+                        {r.maoAzul && r.maoAzul > 0 && (
+                          <span className="round-penalty-tag">Mão: -{r.maoAzul}</span>
+                        )}
+                        {r.mortoAzul && (
+                          <span className="round-penalty-tag">Morto: -100</span>
+                        )}
+                      </div>
+                    )}
                   </td>
                   <td className={`round-score-change ${verdePositivo ? 'positivo' : 'negativo'}`}>
-                    {verdePositivo ? `+${r.pontosVerde}` : r.pontosVerde}
+                    <div>{verdePositivo ? `+${r.pontosVerde}` : r.pontosVerde}</div>
+                    {((r.maoVerde && r.maoVerde > 0) || r.mortoVerde) && (
+                      <div className="round-penalties">
+                        {r.maoVerde && r.maoVerde > 0 && (
+                          <span className="round-penalty-tag">Mão: -{r.maoVerde}</span>
+                        )}
+                        {r.mortoVerde && (
+                          <span className="round-penalty-tag">Morto: -100</span>
+                        )}
+                      </div>
+                    )}
                   </td>
                 </tr>
               );
@@ -424,133 +510,117 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
 
       {/* ÁREA DE CONTROLES E LANÇAMENTO */}
       <div className="controls-grid">
-        {/* Controles Time Azul */}
-        <div className={`glass-panel control-card card-azul ${azulVulneravel ? 'vulneravel-active' : ''}`}>
-          <div className={`control-card-header ${azulVulneravel ? 'bg-danger' : 'bg-azul-accent'}`}></div>
-          <div className="control-card-body">
-            {azulVulneravel && <span className="tag-vulneravel">VULNERÁVEL</span>}
-            <h3>Lançar Azul</h3>
-            
-            {/* Indicador de Lançamento na rodada */}
-            <div className="round-status-box">
-              {pontosTemporariosAzul.length === 0 ? (
-                <div className="status-pending">Aguardando lançamentos (0/2)...</div>
-              ) : pontosTemporariosAzul.length === 1 && pontosTemporariosAzul[0] === -300 ? (
-                <div className="status-launched-azul">
-                  <CheckCircle2 size={16} /> Lançado: <span>-300 pts</span>
+        {(['azul', 'verde'] as const).map((time) => {
+          const isAzul = time === 'azul';
+          const vulneravel = isAzul ? azulVulneravel : verdeVulneravel;
+          const pontosTemp = isAzul ? pontosTemporariosAzul : pontosTemporariosVerde;
+          const completo = isAzul ? azulCompleto : verdeCompleto;
+          const maoValor = isAzul ? pagarMaoAzul : pagarMaoVerde;
+          const mortoPago = isAzul ? pagarMortoAzul : pagarMortoVerde;
+          const totalDebitos = maoValor + (mortoPago ? 100 : 0);
+          const somaBase = pontosTemp.reduce((acc, v) => acc + v, 0);
+          const somaLiquida = somaBase - totalDebitos;
+          const temAlgoLancado = pontosTemp.length > 0 || maoValor > 0 || mortoPago;
+
+          return (
+            <div key={time} className={`glass-panel control-card card-${time} ${vulneravel ? 'vulneravel-active' : ''}`}>
+              <div className={`control-card-header ${vulneravel ? 'bg-danger' : `bg-${time}-accent`}`}></div>
+              <div className="control-card-body">
+                {vulneravel && <span className="tag-vulneravel">VULNERÁVEL</span>}
+                <h3>{isAzul ? 'Lançar Azul' : 'Lançar Verde'}</h3>
+
+                {/* Indicador de Lançamento na rodada */}
+                <div className="round-status-box">
+                  <div className="round-status-content">
+                    {pontosTemp.length === 0 ? (
+                      <div className="status-pending">Aguardando lançamentos (0/2)...</div>
+                    ) : pontosTemp.length === 1 && pontosTemp[0] === -300 ? (
+                      <div className={`status-launched-${time}`}>
+                        <CheckCircle2 size={16} /> Lançado: <span>{somaLiquida} pts</span>
+                        {totalDebitos > 0 && ` (-300 base)`}
+                      </div>
+                    ) : pontosTemp.length === 1 ? (
+                      <div className={`status-launched-${time}`}>
+                        <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemp[0]} pts</span>
+                      </div>
+                    ) : (
+                      <div className={`status-launched-${time}`}>
+                        <CheckCircle2 size={16} /> Lançado: <span>{somaLiquida} pts</span> ({formatarLancamentos(pontosTemp)})
+                      </div>
+                    )}
+
+                    {(maoValor > 0 || mortoPago) && (
+                      <div className="round-debits-preview">
+                        {maoValor > 0 && <span className="debit-pill">Mão: -{maoValor}</span>}
+                        {mortoPago && <span className="debit-pill">Morto: -100</span>}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              ) : pontosTemporariosAzul.length === 1 ? (
-                <div className="status-launched-azul">
-                  <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemporariosAzul[0]} pts</span>
+
+                <div className="control-buttons">
+                  {!completo && (
+                    <>
+                      <button 
+                        type="button" 
+                        className={`btn btn-${time}`}
+                        onClick={() => abrirModalPontuacao(time)}
+                        disabled={status === 'finalizado'}
+                      >
+                        <Plus size={18} /> {pontosTemp.length === 1 ? 'Adicionar 2º Ponto' : 'Adicionar Pontos'}
+                      </button>
+                      
+                      <button 
+                        type="button" 
+                        className={`btn btn-${time}-outline`}
+                        onClick={() => handleAtalhoMenos300(time)}
+                        disabled={status === 'finalizado'}
+                      >
+                        Atalho -300
+                      </button>
+                    </>
+                  )}
+
+                  {/* Botões de penalidade por equipe: Pagar Mão e Pagar Morto */}
+                  <div className="penalty-buttons-row">
+                    <button
+                      type="button"
+                      className={`btn btn-penalty ${maoValor > 0 ? 'btn-penalty-active' : ''}`}
+                      onClick={() => abrirModalMao(time)}
+                      disabled={status === 'finalizado'}
+                      title="Debitar pontos de mão da equipe nesta rodada"
+                    >
+                      {maoValor > 0 ? `Mão (-${maoValor})` : 'Pagar Mão'}
+                    </button>
+
+                    <button
+                      type="button"
+                      className={`btn btn-penalty ${mortoPago ? 'btn-penalty-active' : ''}`}
+                      onClick={() => onAlternarPagarMorto(time)}
+                      disabled={status === 'finalizado'}
+                      aria-pressed={mortoPago}
+                      title="Penalizar a equipe com -100 pontos por pagar o morto"
+                    >
+                      {mortoPago ? 'Morto (-100)' : 'Pagar Morto'}
+                    </button>
+                  </div>
+
+                  {temAlgoLancado && (
+                    <button
+                      type="button"
+                      className="btn btn-danger-outline"
+                      onClick={() => onLimparPontos(time)}
+                      disabled={status === 'finalizado'}
+                      style={{ marginTop: '0.25rem' }}
+                    >
+                      <Trash2 size={16} /> Limpar Lançamento
+                    </button>
+                  )}
                 </div>
-              ) : (
-                <div className="status-launched-azul">
-                  <CheckCircle2 size={16} /> Lançado: <span>{pontosTemporariosAzul[0] + pontosTemporariosAzul[1]} pts</span> ({formatarLancamentos(pontosTemporariosAzul)})
-                </div>
-              )}
+              </div>
             </div>
-
-            <div className="control-buttons">
-              {!azulCompleto && (
-                <>
-                  <button 
-                    type="button" 
-                    className="btn btn-azul"
-                    onClick={() => abrirModalPontuacao('azul')}
-                    disabled={status === 'finalizado'}
-                  >
-                    <Plus size={18} /> {pontosTemporariosAzul.length === 1 ? 'Adicionar 2º Ponto' : 'Adicionar Pontos'}
-                  </button>
-                  
-                  <button 
-                    type="button" 
-                    className="btn btn-azul-outline"
-                    onClick={() => handleAtalhoMenos300('azul')}
-                    disabled={status === 'finalizado'}
-                  >
-                    Atalho -300
-                  </button>
-                </>
-              )}
-
-              {pontosTemporariosAzul.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-danger-outline"
-                  onClick={() => onLimparPontos('azul')}
-                  disabled={status === 'finalizado'}
-                  style={{ marginTop: '0.25rem' }}
-                >
-                  <Trash2 size={16} /> Limpar Lançamento
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Controles Time Verde */}
-        <div className={`glass-panel control-card card-verde ${verdeVulneravel ? 'vulneravel-active' : ''}`}>
-          <div className={`control-card-header ${verdeVulneravel ? 'bg-danger' : 'bg-verde-accent'}`}></div>
-          <div className="control-card-body">
-            {verdeVulneravel && <span className="tag-vulneravel">VULNERÁVEL</span>}
-            <h3>Lançar Verde</h3>
-
-            {/* Indicador de Lançamento na rodada */}
-            <div className="round-status-box">
-              {pontosTemporariosVerde.length === 0 ? (
-                <div className="status-pending">Aguardando lançamentos (0/2)...</div>
-              ) : pontosTemporariosVerde.length === 1 && pontosTemporariosVerde[0] === -300 ? (
-                <div className="status-launched-verde">
-                  <CheckCircle2 size={16} /> Lançado: <span>-300 pts</span>
-                </div>
-              ) : pontosTemporariosVerde.length === 1 ? (
-                <div className="status-launched-verde">
-                  <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemporariosVerde[0]} pts</span>
-                </div>
-              ) : (
-                <div className="status-launched-verde">
-                  <CheckCircle2 size={16} /> Lançado: <span>{pontosTemporariosVerde[0] + pontosTemporariosVerde[1]} pts</span> ({formatarLancamentos(pontosTemporariosVerde)})
-                </div>
-              )}
-            </div>
-
-            <div className="control-buttons">
-              {!verdeCompleto && (
-                <>
-                  <button 
-                    type="button" 
-                    className="btn btn-verde"
-                    onClick={() => abrirModalPontuacao('verde')}
-                    disabled={status === 'finalizado'}
-                  >
-                    <Plus size={18} /> {pontosTemporariosVerde.length === 1 ? 'Adicionar 2º Ponto' : 'Adicionar Pontos'}
-                  </button>
-                  
-                  <button 
-                    type="button" 
-                    className="btn btn-verde-outline"
-                    onClick={() => handleAtalhoMenos300('verde')}
-                    disabled={status === 'finalizado'}
-                  >
-                    Atalho -300
-                  </button>
-                </>
-              )}
-
-              {pontosTemporariosVerde.length > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-danger-outline"
-                  onClick={() => onLimparPontos('verde')}
-                  disabled={status === 'finalizado'}
-                  style={{ marginTop: '0.25rem' }}
-                >
-                  <Trash2 size={16} /> Limpar Lançamento
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+          );
+        })}
       </div>
 
       {/* BOTÃO ÚNICO DE CONFIRMAÇÃO */}
@@ -568,15 +638,33 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
       )}
 
       {/* HISTÓRICO / TABELA DE RODADAS */}
-      <section className="glass-panel history-section">
+      <section className={`glass-panel history-section ${historicoAberto ? 'historico-aberto' : ''}`}>
         <div className="section-header">
           <h2 className="section-title">Histórico de Rodadas</h2>
           <div className="section-actions">
+            {/* Botão exclusivo do mobile para abrir/fechar a tabela de rodadas */}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm btn-historico-mobile"
+              onClick={() => setHistoricoAberto((aberto) => !aberto)}
+              aria-expanded={historicoAberto}
+              title="Mostrar ou ocultar a tabela de rodadas"
+            >
+              {historicoAberto ? <ChevronUp size={16} /> : <List size={16} />} Rodadas
+            </button>
             <button 
               type="button" 
               className="btn btn-secondary btn-sm"
               onClick={onDesfazer}
-              disabled={rodadas.length === 0 && pontosTemporariosAzul.length === 0 && pontosTemporariosVerde.length === 0}
+              disabled={
+                rodadas.length === 0 &&
+                pontosTemporariosAzul.length === 0 &&
+                pontosTemporariosVerde.length === 0 &&
+                pagarMaoAzul === 0 &&
+                pagarMaoVerde === 0 &&
+                !pagarMortoAzul &&
+                !pagarMortoVerde
+              }
               title="Desfazer último lançamento ou rodada"
             >
               <Undo2 size={16} /> Desfazer
@@ -640,6 +728,77 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                   className={`btn ${modalTime === 'azul' ? 'btn-azul' : 'btn-verde'}`}
                 >
                   Confirmar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE PAGAR MÃO */}
+      {modalMaoAberto && modalMaoTime && (
+        <div className="modal-overlay">
+          <div className="glass-panel modal-content">
+            <div className={`card-header-accent ${modalMaoTime === 'azul' ? 'bg-azul' : 'bg-verde'}`}></div>
+            <h3 className="modal-title">
+              Rodada {rodadaAtual} • Pagar Mão
+            </h3>
+            <div className={`modal-players-highlight text-${modalMaoTime}`}>
+              {modalMaoTime === 'azul' ? nomeAzulExibicao : nomeVerdeExibicao}
+            </div>
+            <div className="modal-current-score">
+              Valor a ser debitado dos pontos da equipe nesta rodada (terminado em <strong>0</strong> ou <strong>5</strong>).
+            </div>
+
+            <form onSubmit={handleConfirmarMao}>
+              <div className="input-group">
+                <label className="input-label">Pontos da mão</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className={`input-field ${modalMaoTime === 'azul' ? 'input-azul' : 'input-verde'}`}
+                  placeholder="Ex: 100 ou 195"
+                  value={maoInput}
+                  onChange={(e) => handleMudarMaoInput(e.target.value)}
+                  autoFocus
+                  required
+                />
+                {maoErro && <span className="input-error-text">{maoErro}</span>}
+              </div>
+
+              {(modalMaoTime === 'azul' ? pagarMaoAzul : pagarMaoVerde) > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-danger-outline"
+                  style={{ width: '100%', marginTop: '0.75rem' }}
+                  onClick={() => {
+                    onDefinirPagarMao(modalMaoTime, 0);
+                    setModalMaoAberto(false);
+                    setModalMaoTime(null);
+                    setMaoErro('');
+                  }}
+                >
+                  <Trash2 size={16} /> Remover Mão desta Rodada
+                </button>
+              )}
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setModalMaoAberto(false);
+                    setModalMaoTime(null);
+                    setMaoErro('');
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-danger"
+                >
+                  Debitar Mão
                 </button>
               </div>
             </form>
