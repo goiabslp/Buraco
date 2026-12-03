@@ -2651,6 +2651,100 @@ body {
 }
 
 /* ==========================================================================
+   MODAL DE RELATÓRIO FINAL DA RODADA
+   ========================================================================== */
+.round-report-modal {
+  max-width: 620px;
+  width: 94%;
+}
+
+.round-report-subtitle {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  margin-bottom: 1.25rem;
+}
+
+.round-report-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.round-report-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.round-report-card.card-azul {
+  border-top: 3px solid var(--time-azul);
+  background: rgba(59, 130, 246, 0.05);
+}
+
+.round-report-card.card-verde {
+  border-top: 3px solid var(--time-verde);
+  background: rgba(16, 185, 129, 0.05);
+}
+
+.round-report-team-name {
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  text-align: center;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  word-break: break-word;
+}
+
+.round-report-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.round-report-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.report-row-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.report-row-value {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-row-detail {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.report-row-total {
+  margin-top: 0.25rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+  font-size: 0.95rem;
+}
+
+.report-row-acc {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
    OTIMIZAÇÃO MOBILE (somente telas até 640px — a versão web não é alterada)
    Foco: placar das 2 equipes + inserção de pontos da rodada, tudo no viewport
    ========================================================================== */
@@ -3007,5 +3101,20 @@ body {
   .winner-modal {
     width: 100%;
     padding: 1.25rem 1rem 1.25rem;
+  }
+
+  .round-report-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  .round-report-card {
+    padding: 0.75rem;
+    gap: 0.5rem;
+  }
+
+  .round-report-subtitle {
+    font-size: 0.78rem;
+    margin-bottom: 0.85rem;
   }
 }

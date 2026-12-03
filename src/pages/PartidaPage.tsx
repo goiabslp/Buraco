@@ -77,6 +77,9 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   // Estado local para exibir/ocultar a tabela de rodadas no mobile
   const [historicoAberto, setHistoricoAberto] = useState(false);
 
+  // Estado local para controlar o Modal de Relatório Final da Rodada
+  const [modalRelatorioAberto, setModalRelatorioAberto] = useState(false);
+
   // Estado local para controlar se o modal de vitória está aberto
   const [modalVencedorAberto, setModalVencedorAberto] = useState(true);
 
@@ -629,7 +632,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           <button
             type="button"
             className="btn btn-primary confirm-round-btn"
-            onClick={onConfirmarRodada}
+            onClick={() => setModalRelatorioAberto(true)}
             disabled={status === 'finalizado'}
           >
             Confirmar Lançamento
@@ -1106,6 +1109,130 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* MODAL DE RELATÓRIO FINAL DA RODADA */}
+      {modalRelatorioAberto && (() => {
+        const houveAlgumMorto = pagarMortoAzul || pagarMortoVerde;
+        const houveAlgumaMao = pagarMaoAzul > 0 || pagarMaoVerde > 0;
+
+        const baseAzul = pontosTemporariosAzul.reduce((acc, v) => acc + v, 0);
+        const baseVerde = pontosTemporariosVerde.reduce((acc, v) => acc + v, 0);
+
+        const totalRodadaAzul = baseAzul - pagarMaoAzul - (pagarMortoAzul ? 100 : 0);
+        const totalRodadaVerde = baseVerde - pagarMaoVerde - (pagarMortoVerde ? 100 : 0);
+
+        const novoAcumuladoAzul = timeAzul.pontuacaoTotal + totalRodadaAzul;
+        const novoAcumuladoVerde = timeVerde.pontuacaoTotal + totalRodadaVerde;
+
+        const equipesRelatorio = [
+          {
+            time: 'azul' as const,
+            nome: nomeAzulExibicao,
+            pontosTemp: pontosTemporariosAzul,
+            base: baseAzul,
+            mao: pagarMaoAzul,
+            morto: pagarMortoAzul,
+            totalRodada: totalRodadaAzul,
+            novoAcumulado: novoAcumuladoAzul,
+          },
+          {
+            time: 'verde' as const,
+            nome: nomeVerdeExibicao,
+            pontosTemp: pontosTemporariosVerde,
+            base: baseVerde,
+            mao: pagarMaoVerde,
+            morto: pagarMortoVerde,
+            totalRodada: totalRodadaVerde,
+            novoAcumulado: novoAcumuladoVerde,
+          },
+        ];
+
+        return (
+          <div className="modal-overlay">
+            <div className="glass-panel modal-content round-report-modal">
+              <div className="card-header-accent bg-azul"></div>
+              <h3 className="modal-title text-center">Relatório da Rodada {rodadaAtual}</h3>
+              <p className="round-report-subtitle text-center">
+                Confira os valores antes de finalizar a rodada.
+              </p>
+
+              <div className="round-report-grid">
+                {equipesRelatorio.map((eq) => (
+                  <div key={eq.time} className={`round-report-card card-${eq.time}`}>
+                    <div className={`round-report-team-name text-${eq.time}`}>
+                      {eq.nome}
+                    </div>
+
+                    <div className="round-report-rows">
+                      <div className="round-report-row">
+                        <span className="report-row-label">Pontuação</span>
+                        <span className="report-row-value">
+                          {eq.base >= 0 ? `+${eq.base}` : eq.base} pts
+                          <small className="report-row-detail">
+                            ({formatarLancamentos(eq.pontosTemp)})
+                          </small>
+                        </span>
+                      </div>
+
+                      {houveAlgumMorto && (
+                        <div className="round-report-row">
+                          <span className="report-row-label">Pagar Morto</span>
+                          <span className={`report-row-value ${eq.morto ? 'text-danger' : 'text-muted'}`}>
+                            {eq.morto ? '= -100 pts' : '0 pts'}
+                          </span>
+                        </div>
+                      )}
+
+                      {houveAlgumaMao && (
+                        <div className="round-report-row">
+                          <span className="report-row-label">Pagar Mão</span>
+                          <span className={`report-row-value ${eq.mao > 0 ? 'text-danger' : 'text-muted'}`}>
+                            {eq.mao > 0 ? `= -${eq.mao} pts` : '0 pts'}
+                          </span>
+                        </div>
+                      )}
+
+                      <div className="round-report-row report-row-total">
+                        <span className="report-row-label">Total na Rodada</span>
+                        <span className={`report-row-value text-${eq.time}`}>
+                          {eq.totalRodada >= 0 ? `+${eq.totalRodada}` : eq.totalRodada} pts
+                        </span>
+                      </div>
+
+                      <div className="round-report-row report-row-acc">
+                        <span className="report-row-label">Novo Placar</span>
+                        <span className="report-row-value">
+                          {eq.novoAcumulado} pts
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setModalRelatorioAberto(false)}
+                >
+                  Voltar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    setModalRelatorioAberto(false);
+                    onConfirmarRodada();
+                  }}
+                >
+                  Confirmar Rodada
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };
