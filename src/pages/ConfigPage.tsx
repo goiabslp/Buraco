@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, Play, Trophy, AlertTriangle, BookOpen } from 'lucide-react';
 import type { PartidaSalva } from '../App';
 import { HISTORICO_JOGOS } from '../data/historicoJogos';
+import { normalizarPartidaEmAndamento } from '../utils/pontuacao';
 
 interface ConfigPageProps {
   onIniciar: (jogadoresAzul: string[], jogadoresVerde: string[], meta: number, vulnerabilidade: number) => void;
@@ -40,7 +41,9 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
     // Mescla as partidas do código com as do localStorage sem duplicação
     const idsPresentes = new Set(listaLocalStorage.map(p => p.id));
     const partidasDoCodigo = HISTORICO_JOGOS.filter(p => !idsPresentes.has(p.id));
-    const todasPartidas = [...listaLocalStorage, ...partidasDoCodigo];
+    const todasPartidas = [...listaLocalStorage, ...partidasDoCodigo].map((p) =>
+      normalizarPartidaEmAndamento(p)
+    );
 
     setPartidasSalvas(todasPartidas);
     localStorage.setItem('buraco_partidas_recentes', JSON.stringify(todasPartidas));

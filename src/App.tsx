@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { ConfigPage } from './pages/ConfigPage';
 import { PartidaPage } from './pages/PartidaPage';
 import { HISTORICO_JOGOS } from './data/historicoJogos';
+import { arredondarTerminadoEm5, normalizarPartidaEmAndamento } from './utils/pontuacao';
 
 export interface Jogador {
   nome: string;
@@ -102,13 +103,14 @@ function App() {
     if (salvo) {
       try {
         const parsed = JSON.parse(salvo);
-        return {
+        const estadoBase: JogoEstado = {
           ...ESTADO_INICIAL,
           ...parsed,
           pontosTemporariosAzul: normalizarPontosTemp(parsed.pontosTemporariosAzul),
           pontosTemporariosVerde: normalizarPontosTemp(parsed.pontosTemporariosVerde),
           ordemLancamentos: Array.isArray(parsed.ordemLancamentos) ? parsed.ordemLancamentos : [],
         };
+        return normalizarPartidaEmAndamento(estadoBase);
       } catch (e) {
         console.error('Erro ao ler estado do LocalStorage', e);
       }
@@ -162,10 +164,11 @@ function App() {
         salvas.splice(index, 1);
       }
       
-      // Sempre coloca a partida mais recentemente atualizada no topo
+      // Sempre coloca a partida mais recentemente atualizada no topo e normaliza partidas em andamento
       salvas.unshift(partidaDados);
+      const salvasNormalizadas = salvas.map((p) => normalizarPartidaEmAndamento(p));
 
-      localStorage.setItem(RECENTES_STORAGE_KEY, JSON.stringify(salvas));
+      localStorage.setItem(RECENTES_STORAGE_KEY, JSON.stringify(salvasNormalizadas));
 
       // Salva no próprio arquivo de código (src/data/historicoJogos.ts) via API do Vite
       if (estado.status === 'finalizado') {
@@ -198,15 +201,17 @@ function App() {
       }
     }
 
+    const partidaNormalizada = normalizarPartidaEmAndamento(partida);
+
     setEstado({
-      id: partida.id,
-      timeAzul: partida.timeAzul,
-      timeVerde: partida.timeVerde,
-      rodadas: partida.rodadas,
-      metaPontos: partida.metaPontos,
-      pontosVulnerabilidade: partida.pontosVulnerabilidade,
-      status: partida.status,
-      vencedor: partida.vencedor,
+      id: partidaNormalizada.id,
+      timeAzul: partidaNormalizada.timeAzul,
+      timeVerde: partidaNormalizada.timeVerde,
+      rodadas: partidaNormalizada.rodadas,
+      metaPontos: partidaNormalizada.metaPontos,
+      pontosVulnerabilidade: partidaNormalizada.pontosVulnerabilidade,
+      status: partidaNormalizada.status,
+      vencedor: partidaNormalizada.vencedor,
       pontosTemporariosAzul: [],
       pontosTemporariosVerde: [],
       pagarMaoAzul: 0,
@@ -364,8 +369,20 @@ function App() {
       const somaVerdeBase = prev.pontosTemporariosVerde.reduce((acc, val) => acc + val, 0);
 
       // Subtrai Mão e Morto apenas se acionados na rodada
-      const somaAzul = somaAzulBase - maoAzul - (mortoAzul ? 100 : 0);
-      const somaVerde = somaVerdeBase - maoVerde - (mortoVerde ? 100 : 0);
+      const somaAzulBruta = somaAzulBase - maoAzul - (mortoAzul ? 100 : 0);
+      const somaVerdeBruta = somaVerdeBase - maoVerde - (mortoVerde ? 100 : 0);
+
+      // Arredonda +5 pontos quando o resultado termina em 5 para terminar sempre com 0
+      let somaAzul = arredondarTerminadoEm5(somaAzulBruta);
+      let somaVerde = arredondarTerminadoEm5(somaVerdeBruta);
+
+      // Garante que o resultado total acumulado também termine em 0 (inclusive em placares legados)
+      if (Math.abs(prev.timeAzul.pontuacaoTotal + somaAzul) % 10 === 5) {
+        somaAzul += 5;
+      }
+      if (Math.abs(prev.timeVerde.pontuacaoTotal + somaVerde) % 10 === 5) {
+        somaVerde += 5;
+      }
 
       const acumuladoAzul = prev.timeAzul.pontuacaoTotal + somaAzul;
       const acumuladoVerde = prev.timeVerde.pontuacaoTotal + somaVerde;
