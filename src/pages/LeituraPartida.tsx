@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { QrCode, List, X } from 'lucide-react';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
@@ -46,15 +47,23 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
   }
   useEffect(() => { if (!sala) void criarSala(); }, [sala]);
   function abrir() { setAberto(true); void criarSala(); }
+  useEffect(() => {
+    if (!aberto) return;
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const fechar = (e: KeyboardEvent) => { if (e.key === 'Escape') setAberto(false); };
+    window.addEventListener('keydown', fechar);
+    return () => { document.body.style.overflow = overflowAnterior; window.removeEventListener('keydown', fechar); };
+  }, [aberto]);
   const link = sala ? (sala.origem || window.location.origin) + window.location.pathname + '#/leitura/' + sala.codigo : '';
   return <>
     <button className="live-qr-button" type="button" onClick={abrir} aria-label="Compartilhar placar ao vivo" title="Compartilhar placar ao vivo"><QrCode size={22} /></button>
-    {aberto && <div className="modal-overlay" onClick={() => setAberto(false)}><div className="glass-panel modal-content live-share" onClick={e => e.stopPropagation()}>
+    {aberto && createPortal(<div className="live-share-fullscreen" role="dialog" aria-modal="true" aria-label="Compartilhar partida"><div className="live-share-fullscreen-content live-share">
       <button className="modal-close-btn" aria-label="Fechar" onClick={() => setAberto(false)}><X size={20}/></button>
       <h3>Compartilhar partida</h3><p>Modo somente leitura</p>
       {ocupado && <p>Gerando código…</p>}{erro && <p role="alert">{erro}</p>}
       {sala ? <><div className="live-code">{sala.codigo}</div><img className="live-qr-image" alt="QR Code para acompanhar a partida" src={'https://quickchart.io/qr?size=240&text=' + encodeURIComponent(link)} /><p>Escaneie ou acesse Acompanhar e digite o código.</p><a className="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">Abrir modo leitura</a><button className="btn btn-secondary" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopiado(true); } catch { setErro('Não foi possível copiar. Use o link acima.'); } }}>{copiado ? 'Copiado!' : 'Copiar link'}</button></> : !ocupado && <button className="btn btn-secondary" onClick={abrir}>Tentar novamente</button>}
-    </div></div>}
+    </div></div>, document.body)}
   </>;
 }
 export function EntrarPartida() {
