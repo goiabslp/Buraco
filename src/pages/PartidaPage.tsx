@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users, List } from 'lucide-react';
-import { arredondarTerminadoEm5 } from '../utils/pontuacao';
+import { arredondarTerminadoEm5, somarRodadasBruto } from '../utils/pontuacao';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 
 interface PartidaPageProps {
@@ -1119,24 +1119,17 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
         const baseAzul = pontosTemporariosAzul.reduce((acc, v) => acc + v, 0);
         const baseVerde = pontosTemporariosVerde.reduce((acc, v) => acc + v, 0);
 
-        const brutoRodadaAzul = baseAzul - pagarMaoAzul - (pagarMortoAzul ? 100 : 0);
-        const brutoRodadaVerde = baseVerde - pagarMaoVerde - (pagarMortoVerde ? 100 : 0);
+        const totalRodadaAzul = baseAzul - pagarMaoAzul - (pagarMortoAzul ? 100 : 0);
+        const totalRodadaVerde = baseVerde - pagarMaoVerde - (pagarMortoVerde ? 100 : 0);
 
-        let totalRodadaAzul = arredondarTerminadoEm5(brutoRodadaAzul);
-        let totalRodadaVerde = arredondarTerminadoEm5(brutoRodadaVerde);
+        const geralBrutoAzul = somarRodadasBruto(rodadas, 'azul') + totalRodadaAzul;
+        const geralBrutoVerde = somarRodadasBruto(rodadas, 'verde') + totalRodadaVerde;
 
-        if (Math.abs(timeAzul.pontuacaoTotal + totalRodadaAzul) % 10 === 5) {
-          totalRodadaAzul += 5;
-        }
-        if (Math.abs(timeVerde.pontuacaoTotal + totalRodadaVerde) % 10 === 5) {
-          totalRodadaVerde += 5;
-        }
+        const novoAcumuladoAzul = arredondarTerminadoEm5(geralBrutoAzul);
+        const novoAcumuladoVerde = arredondarTerminadoEm5(geralBrutoVerde);
 
-        const arredondamentoAzul = totalRodadaAzul - brutoRodadaAzul;
-        const arredondamentoVerde = totalRodadaVerde - brutoRodadaVerde;
-
-        const novoAcumuladoAzul = timeAzul.pontuacaoTotal + totalRodadaAzul;
-        const novoAcumuladoVerde = timeVerde.pontuacaoTotal + totalRodadaVerde;
+        const arredondamentoAzul = novoAcumuladoAzul - geralBrutoAzul;
+        const arredondamentoVerde = novoAcumuladoVerde - geralBrutoVerde;
 
         const equipesRelatorio = [
           {
@@ -1208,21 +1201,21 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                         </div>
                       )}
 
-                      {eq.arredondamento > 0 && (
-                        <div className="round-report-row">
-                          <span className="report-row-label">Arredondamento</span>
-                          <span className="report-row-value" style={{ color: '#fbbf24' }}>
-                            +{eq.arredondamento} pts
-                          </span>
-                        </div>
-                      )}
-
                       <div className="round-report-row report-row-total">
                         <span className="report-row-label">Total na Rodada</span>
                         <span className={`report-row-value text-${eq.time}`}>
                           {eq.totalRodada >= 0 ? `+${eq.totalRodada}` : eq.totalRodada} pts
                         </span>
                       </div>
+
+                      {eq.arredondamento > 0 && (
+                        <div className="round-report-row">
+                          <span className="report-row-label">Arredondamento Geral</span>
+                          <span className="report-row-value" style={{ color: '#fbbf24' }}>
+                            +{eq.arredondamento} pts
+                          </span>
+                        </div>
+                      )}
 
                       <div className="round-report-row report-row-acc">
                         <span className="report-row-label">Novo Placar</span>

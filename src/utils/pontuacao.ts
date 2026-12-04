@@ -1,8 +1,13 @@
 import type { Equipe, Rodada } from '../App';
 
-// Arredonda +5 pts quando o resultado termina em 5 (ex: 255 -> 260) para terminar sempre com 0
+// Arredonda +5 pts quando o resultado geral termina em 5 (ex: 255 -> 260) para terminar sempre com 0
 export const arredondarTerminadoEm5 = (valor: number): number => {
   return Math.abs(valor) % 10 === 5 ? valor + 5 : valor;
+};
+
+// Calcula a soma bruta das rodadas de uma equipe (mantendo os lançamentos exatos)
+export const somarRodadasBruto = (rodadas: Rodada[], time: 'azul' | 'verde'): number => {
+  return rodadas.reduce((acc, r) => acc + (time === 'azul' ? r.pontosAzul : r.pontosVerde), 0);
 };
 
 interface PartidaNormalizavel {
@@ -13,9 +18,8 @@ interface PartidaNormalizavel {
 }
 
 /**
- * Corrige partidas em andamento que possuam pontuações terminadas em 5,
- * arredondando +5 pontos por rodada afetada e recalculando os acumulados
- * sem perder nenhum dado da partida.
+ * Corrige partidas em andamento mantendo os lançamentos das rodadas exatamente como lançados
+ * e aplicando o arredondamento de +5 pontos apenas no resultado final geral quando terminar em 5.
  */
 export const normalizarPartidaEmAndamento = <T extends PartidaNormalizavel>(partida: T): T => {
   if (partida.status !== 'jogando') {
@@ -39,46 +43,43 @@ export const normalizarPartidaEmAndamento = <T extends PartidaNormalizavel>(part
     };
   }
 
-  let acumuladoAzul = 0;
-  let acumuladoVerde = 0;
+  let somaBrutaAzul = 0;
+  let somaBrutaVerde = 0;
   let houveAlteracao = false;
 
-  const rodadasCorrigidas: Rodada[] = rodadas.map((r) => {
-    const pontosAzul = arredondarTerminadoEm5(r.pontosAzul);
-    const pontosVerde = arredondarTerminadoEm5(r.pontosVerde);
-    acumuladoAzul += pontosAzul;
-    acumuladoVerde += pontosVerde;
+  const rodadasAtualizadas: Rodada[] = rodadas.map((r) => {
+    somaBrutaAzul += r.pontosAzul;
+    somaBrutaVerde += r.pontosVerde;
 
-    if (
-      pontosAzul !== r.pontosAzul ||
-      pontosVerde !== r.pontosVerde ||
-      acumuladoAzul !== r.acumuladoAzul ||
-      acumuladoVerde !== r.acumuladoVerde
-    ) {
+    const acumuladoAzul = arredondarTerminadoEm5(somaBrutaAzul);
+    const acumuladoVerde = arredondarTerminadoEm5(somaBrutaVerde);
+
+    if (acumuladoAzul !== r.acumuladoAzul || acumuladoVerde !== r.acumuladoVerde) {
       houveAlteracao = true;
     }
 
     return {
       ...r,
-      pontosAzul,
-      pontosVerde,
       acumuladoAzul,
       acumuladoVerde,
     };
   });
 
+  const totalGeralAzul = arredondarTerminadoEm5(somaBrutaAzul);
+  const totalGeralVerde = arredondarTerminadoEm5(somaBrutaVerde);
+
   if (
     !houveAlteracao &&
-    partida.timeAzul.pontuacaoTotal === acumuladoAzul &&
-    partida.timeVerde.pontuacaoTotal === acumuladoVerde
+    partida.timeAzul.pontuacaoTotal === totalGeralAzul &&
+    partida.timeVerde.pontuacaoTotal === totalGeralVerde
   ) {
     return partida;
   }
 
   return {
     ...partida,
-    rodadas: rodadasCorrigidas,
-    timeAzul: { ...partida.timeAzul, pontuacaoTotal: acumuladoAzul },
-    timeVerde: { ...partida.timeVerde, pontuacaoTotal: acumuladoVerde },
+    rodadas: rodadasAtualizadas,
+    timeAzul: { ...partida.timeAzul, pontuacaoTotal: totalGeralAzul },
+    timeVerde: { ...partida.timeVerde, pontuacaoTotal: totalGeralVerde },
   };
 };

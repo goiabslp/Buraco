@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { ConfigPage } from './pages/ConfigPage';
 import { PartidaPage } from './pages/PartidaPage';
 import { HISTORICO_JOGOS } from './data/historicoJogos';
-import { arredondarTerminadoEm5, normalizarPartidaEmAndamento } from './utils/pontuacao';
+import { arredondarTerminadoEm5, normalizarPartidaEmAndamento, somarRodadasBruto } from './utils/pontuacao';
 
 export interface Jogador {
   nome: string;
@@ -368,24 +368,16 @@ function App() {
       const somaAzulBase = prev.pontosTemporariosAzul.reduce((acc, val) => acc + val, 0);
       const somaVerdeBase = prev.pontosTemporariosVerde.reduce((acc, val) => acc + val, 0);
 
-      // Subtrai Mão e Morto apenas se acionados na rodada
-      const somaAzulBruta = somaAzulBase - maoAzul - (mortoAzul ? 100 : 0);
-      const somaVerdeBruta = somaVerdeBase - maoVerde - (mortoVerde ? 100 : 0);
+      // Nos lançamentos das rodadas, mantém exatamente como lançado (base - mão - morto)
+      const somaAzul = somaAzulBase - maoAzul - (mortoAzul ? 100 : 0);
+      const somaVerde = somaVerdeBase - maoVerde - (mortoVerde ? 100 : 0);
 
-      // Arredonda +5 pontos quando o resultado termina em 5 para terminar sempre com 0
-      let somaAzul = arredondarTerminadoEm5(somaAzulBruta);
-      let somaVerde = arredondarTerminadoEm5(somaVerdeBruta);
+      // Apenas no resultado final GERAL aplica o arredondamento de +5 pts quando terminar em 5
+      const somaGeralBrutaAzul = somarRodadasBruto(prev.rodadas, 'azul') + somaAzul;
+      const somaGeralBrutaVerde = somarRodadasBruto(prev.rodadas, 'verde') + somaVerde;
 
-      // Garante que o resultado total acumulado também termine em 0 (inclusive em placares legados)
-      if (Math.abs(prev.timeAzul.pontuacaoTotal + somaAzul) % 10 === 5) {
-        somaAzul += 5;
-      }
-      if (Math.abs(prev.timeVerde.pontuacaoTotal + somaVerde) % 10 === 5) {
-        somaVerde += 5;
-      }
-
-      const acumuladoAzul = prev.timeAzul.pontuacaoTotal + somaAzul;
-      const acumuladoVerde = prev.timeVerde.pontuacaoTotal + somaVerde;
+      const acumuladoAzul = arredondarTerminadoEm5(somaGeralBrutaAzul);
+      const acumuladoVerde = arredondarTerminadoEm5(somaGeralBrutaVerde);
 
       const novaRodada: Rodada = {
         numero: prev.rodadas.length + 1,
@@ -491,10 +483,9 @@ function App() {
       // 2. Se não há lançamentos temporários, desfaz a última rodada finalizada
       if (prev.rodadas.length > 0) {
         const novasRodadas = prev.rodadas.slice(0, -1);
-        const ultimaRodada = prev.rodadas[prev.rodadas.length - 1];
 
-        const novoTotalAzul = prev.timeAzul.pontuacaoTotal - ultimaRodada.pontosAzul;
-        const novoTotalVerde = prev.timeVerde.pontuacaoTotal - ultimaRodada.pontosVerde;
+        const novoTotalAzul = arredondarTerminadoEm5(somarRodadasBruto(novasRodadas, 'azul'));
+        const novoTotalVerde = arredondarTerminadoEm5(somarRodadasBruto(novasRodadas, 'verde'));
 
         return {
           ...prev,
