@@ -512,6 +512,37 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
         </div>
       )}
 
+      {/* TOTAL PARCIAL DA RODADA ATUAL (ATUALIZADO CONFORME INSERÇÃO DE CADA TIME) */}
+      <div className="glass-panel round-live-summary">
+        <div className="round-live-item item-azul">
+          <span className="round-live-label">Rodada {rodadaAtual} • Azul</span>
+          <strong className="round-live-value text-azul">
+            {(() => {
+              const total =
+                pontosTemporariosAzul.reduce((acc, v) => acc + v, 0) -
+                pagarMaoAzul -
+                (pagarMortoAzul ? 100 : 0);
+              return `${total > 0 ? `+${total}` : total} pts`;
+            })()}
+          </strong>
+        </div>
+
+        <div className="round-live-divider" aria-hidden="true"></div>
+
+        <div className="round-live-item item-verde">
+          <span className="round-live-label">Rodada {rodadaAtual} • Verde</span>
+          <strong className="round-live-value text-verde">
+            {(() => {
+              const total =
+                pontosTemporariosVerde.reduce((acc, v) => acc + v, 0) -
+                pagarMaoVerde -
+                (pagarMortoVerde ? 100 : 0);
+              return `${total > 0 ? `+${total}` : total} pts`;
+            })()}
+          </strong>
+        </div>
+      </div>
+
       {/* ÁREA DE CONTROLES E LANÇAMENTO */}
       <div className="controls-grid">
         {(['azul', 'verde'] as const).map((time) => {
@@ -521,9 +552,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           const completo = isAzul ? azulCompleto : verdeCompleto;
           const maoValor = isAzul ? pagarMaoAzul : pagarMaoVerde;
           const mortoPago = isAzul ? pagarMortoAzul : pagarMortoVerde;
-          const totalDebitos = maoValor + (mortoPago ? 100 : 0);
           const somaBase = pontosTemp.reduce((acc, v) => acc + v, 0);
-          const somaLiquida = somaBase - totalDebitos;
           const temAlgoLancado = pontosTemp.length > 0 || maoValor > 0 || mortoPago;
 
           return (
@@ -531,36 +560,28 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
               <div className={`control-card-header ${vulneravel ? 'bg-danger' : `bg-${time}-accent`}`}></div>
               <div className="control-card-body">
                 {vulneravel && <span className="tag-vulneravel">VULNERÁVEL</span>}
-                <h3>{isAzul ? 'Lançar Azul' : 'Lançar Verde'}</h3>
+                <h3>{isAzul ? 'Time Azul' : 'Time Verde'}</h3>
 
-                {/* Indicador de Lançamento na rodada */}
-                <div className="round-status-box">
-                  <div className="round-status-content">
-                    {pontosTemp.length === 0 ? (
-                      <div className="status-pending">Aguardando lançamentos (0/2)...</div>
-                    ) : pontosTemp.length === 1 && pontosTemp[0] === -300 ? (
-                      <div className={`status-launched-${time}`}>
-                        <CheckCircle2 size={16} /> Lançado: <span>{somaLiquida} pts</span>
-                        {totalDebitos > 0 && ` (-300 base)`}
-                      </div>
-                    ) : pontosTemp.length === 1 ? (
-                      <div className={`status-launched-${time}`}>
-                        <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemp[0]} pts</span>
-                      </div>
-                    ) : (
-                      <div className={`status-launched-${time}`}>
-                        <CheckCircle2 size={16} /> Lançado: <span>{somaLiquida} pts</span> ({formatarLancamentos(pontosTemp)})
-                      </div>
-                    )}
-
-                    {(maoValor > 0 || mortoPago) && (
-                      <div className="round-debits-preview">
-                        {maoValor > 0 && <span className="debit-pill">Mão: -{maoValor}</span>}
-                        {mortoPago && <span className="debit-pill">Morto: -100</span>}
-                      </div>
-                    )}
+                {/* Indicador de pontos lançados na rodada (débitos de Mão/Morto computam apenas no bloco acima) */}
+                {pontosTemp.length > 0 && (
+                  <div className="round-status-box">
+                    <div className="round-status-content">
+                      {pontosTemp.length === 1 && pontosTemp[0] === -300 ? (
+                        <div className={`status-launched-${time}`}>
+                          <CheckCircle2 size={16} /> Lançado: <span>-300 pts</span>
+                        </div>
+                      ) : pontosTemp.length === 1 ? (
+                        <div className={`status-launched-${time}`}>
+                          <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemp[0]} pts</span>
+                        </div>
+                      ) : (
+                        <div className={`status-launched-${time}`}>
+                          <CheckCircle2 size={16} /> Lançado: <span>{somaBase} pts</span> ({formatarLancamentos(pontosTemp)})
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 <div className="control-buttons">
                   {!completo && (
@@ -687,57 +708,102 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
       </section>
 
       {/* MODAL DE LANÇAMENTO DE PONTUAÇÃO */}
-      {modalAberto && (
-        <div className="modal-overlay">
-          <div className="glass-panel modal-content">
-            <div className={`card-header-accent ${modalTime === 'azul' ? 'bg-azul' : 'bg-verde'}`}></div>
-            <h3 className="modal-title">
-              Rodada {rodadaAtual} {modalTime && `• ${(modalTime === 'azul' ? pontosTemporariosAzul.length : pontosTemporariosVerde.length) + 1}º Lançamento`}
-            </h3>
-            <div className={`modal-players-highlight text-${modalTime}`}>
-              {modalTime === 'azul' ? nomeAzulExibicao : nomeVerdeExibicao}
-            </div>
-            <div className="modal-current-score">
-              Pontuação atual: <strong className={`text-${modalTime}`}>{modalTime === 'azul' ? timeAzul.pontuacaoTotal : timeVerde.pontuacaoTotal} pts</strong>
-            </div>
-            
-            <form onSubmit={handleConfirmarPontos}>
-              <div className="input-group">
-                <label className="input-label">Digite a pontuação</label>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className={`input-field ${modalTime === 'azul' ? 'input-azul' : 'input-verde'}`}
-                  placeholder="Ex: +120 ou -300"
-                  value={pontosInput}
-                  onChange={(e) => handleMudarPontosInput(e.target.value)}
-                  autoFocus
-                  required
-                />
+      {modalAberto && modalTime && (() => {
+        const isAzul = modalTime === 'azul';
+        const pontosEquipe = isAzul ? pontosTemporariosAzul : pontosTemporariosVerde;
+        const maoEquipe = isAzul ? pagarMaoAzul : pagarMaoVerde;
+        const mortoEquipe = isAzul ? pagarMortoAzul : pagarMortoVerde;
+        const somaInseridos = pontosEquipe.reduce((acc, v) => acc + v, 0);
+        const totalRodadaModal = somaInseridos - maoEquipe - (mortoEquipe ? 100 : 0);
+
+        return (
+          <div className="modal-overlay">
+            <div className="glass-panel modal-content">
+              <div className={`card-header-accent ${isAzul ? 'bg-azul' : 'bg-verde'}`}></div>
+              <div className="modal-team-header">
+                <span className={`order-team-pill pill-${modalTime}`}>
+                  {isAzul ? 'Time Azul' : 'Time Verde'}
+                </span>
+                <h3 className="modal-title" style={{ marginTop: 0, marginBottom: 0 }}>
+                  Rodada {rodadaAtual} • {pontosEquipe.length + 1}º Lançamento
+                </h3>
+              </div>
+              <div className={`modal-players-highlight text-${modalTime}`}>
+                {isAzul ? nomeAzulExibicao : nomeVerdeExibicao}
+              </div>
+              <div className="modal-current-score" style={{ marginBottom: '0.85rem' }}>
+                Pontuação geral: <strong className={`text-${modalTime}`}>{isAzul ? timeAzul.pontuacaoTotal : timeVerde.pontuacaoTotal} pts</strong>
               </div>
 
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    setModalAberto(false);
-                    setModalTime(null);
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className={`btn ${modalTime === 'azul' ? 'btn-azul' : 'btn-verde'}`}
-                >
-                  Confirmar
-                </button>
+              {/* Resumo da rodada atual da equipe (Pontos inseridos, Morto e Mão) */}
+              <div className="modal-round-breakdown">
+                <div className="modal-breakdown-title">Pontos da Rodada {rodadaAtual}</div>
+                <div className="modal-breakdown-row">
+                  <span>Pontos inseridos</span>
+                  <strong>
+                    {pontosEquipe.length > 0
+                      ? `${somaInseridos >= 0 ? `+${somaInseridos}` : somaInseridos} pts (${pontosEquipe.join(' + ')})`
+                      : '0 pts'}
+                  </strong>
+                </div>
+                <div className="modal-breakdown-row">
+                  <span>Morto</span>
+                  <strong className={mortoEquipe ? 'text-danger' : 'text-muted'}>
+                    {mortoEquipe ? '-100 pts' : '0 pts'}
+                  </strong>
+                </div>
+                <div className="modal-breakdown-row">
+                  <span>Mão</span>
+                  <strong className={maoEquipe > 0 ? 'text-danger' : 'text-muted'}>
+                    {maoEquipe > 0 ? `-${maoEquipe} pts` : '0 pts'}
+                  </strong>
+                </div>
+                <div className="modal-breakdown-row modal-breakdown-total">
+                  <span>Total na rodada</span>
+                  <strong className={`text-${modalTime}`}>
+                    {totalRodadaModal > 0 ? `+${totalRodadaModal}` : totalRodadaModal} pts
+                  </strong>
+                </div>
               </div>
-            </form>
+
+              <form onSubmit={handleConfirmarPontos}>
+                <div className="input-group">
+                  <label className="input-label">Digite a pontuação</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className={`input-field ${isAzul ? 'input-azul' : 'input-verde'}`}
+                    placeholder="Ex: +120 ou -300"
+                    value={pontosInput}
+                    onChange={(e) => handleMudarPontosInput(e.target.value)}
+                    autoFocus
+                    required
+                  />
+                </div>
+
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setModalAberto(false);
+                      setModalTime(null);
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    className={`btn ${isAzul ? 'btn-azul' : 'btn-verde'}`}
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* MODAL DE PAGAR MÃO */}
       {modalMaoAberto && modalMaoTime && (
