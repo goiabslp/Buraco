@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/leitura/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/partida",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { arredondarTerminadoEm5, somarRodadasBruto } from '../utils/pontuacao';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 
 interface PartidaPageProps {
+  compartilhamento?: React.ReactNode;
   timeAzul: Equipe;
   timeVerde: Equipe;
   rodadas: Rodada[];
@@ -32,6 +33,7 @@ interface PartidaPageProps {
 }
 
 export const PartidaPage: React.FC<PartidaPageProps> = ({
+  compartilhamento,
   timeAzul,
   timeVerde,
   rodadas,
@@ -436,6 +438,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           <div className="header-round-badge">
             <span className="round-label">Rodada Atual</span>
             <span className="round-value">{rodadaAtual}</span>
+            {compartilhamento}
           </div>
         </div>
 

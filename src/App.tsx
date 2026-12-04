@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { CompartilharPartida, LeituraPartida, EntrarPartida } from './pages/LeituraPartida';
 import { ConfigPage } from './pages/ConfigPage';
 import { PartidaPage } from './pages/PartidaPage';
 import { HISTORICO_JOGOS } from './data/historicoJogos';
@@ -226,6 +227,7 @@ function App() {
 
   // Redirecionamento baseado no status do jogo (ao montar ou se o status mudar)
   useEffect(() => {
+    if (window.location.pathname.startsWith('/leitura')) return;
     if (estado.status === 'config') {
       navigate('/');
     } else {
@@ -577,6 +579,8 @@ function App() {
         <span className="suit-bg-item suit-clubs">♣</span>
       </div>
       <Routes>
+        <Route path="/leitura" element={<EntrarPartida />} />
+        <Route path="/leitura/:codigo" element={<LeituraPartida />} />
         <Route 
           path="/" 
           element={<ConfigPage onIniciar={iniciarPartida} onCarregarPartida={carregarPartida} />} 
@@ -586,6 +590,7 @@ function App() {
           element={
             estado.status !== 'config' ? (
               <PartidaPage
+                compartilhamento={<CompartilharPartida key={estado.id} partida={{ id: estado.id || "", timeAzul: estado.timeAzul, timeVerde: estado.timeVerde, rodadas: estado.rodadas, ordemJogadores: estado.ordemJogadores || [], status: estado.status, vencedor: estado.vencedor }} />}
                 timeAzul={estado.timeAzul}
                 timeVerde={estado.timeVerde}
                 rodadas={estado.rodadas}
