@@ -4,7 +4,7 @@ import { QrCode, List, X } from 'lucide-react';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import './leitura.css';
 
-type Placar = { id: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
+type Placar = { id: string; metaPontos: number; pontosVulnerabilidade: number; data?: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
 type Sala = { codigo: string; token: string; origem?: string };
 async function api(method: string, body?: object, codigo?: string) {
   const r = await fetch('/api/partida-ao-vivo' + (codigo ? '?codigo=' + encodeURIComponent(codigo) : ''), { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -13,12 +13,13 @@ async function api(method: string, body?: object, codigo?: string) {
   return resposta;
 }
 export function CompartilharPartida({ partida }: { partida: Placar }) {
-  const chave = 'buraco-sala-' + partida.id;
+  const chave = 'buraco-cloud-sala-' + partida.id;
   const [sala, setSala] = useState<Sala | null>(() => { try { return JSON.parse(localStorage.getItem(chave) || 'null'); } catch { return null; } });
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const criando = useRef(false);
   const atual = useRef(partida);
   atual.current = partida;
   const fila = useRef<Promise<unknown>>(Promise.resolve());
@@ -26,23 +27,25 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
   useEffect(() => {
     if (!sala) return;
     const enviar = () => {
-      const snapshot = JSON.parse(serial);
+      const snapshot = { ...JSON.parse(serial), data: new Date(Number(partida.id)).toLocaleString('pt-BR') };
       fila.current = fila.current.catch(() => {}).then(() => api('PUT', { ...sala, placar: snapshot })).then(() => setErro('')).catch(() => setErro('Sem sincronização. Tentando novamente…'));
     };
     enviar();
     const timer = window.setInterval(enviar, 10000);
     return () => window.clearInterval(timer);
   }, [sala, serial]);
-  async function abrir() {
-    setAberto(true);
-    if (sala || ocupado) return;
+  async function criarSala() {
+    if (sala || criando.current) return;
+    criando.current = true;
     setOcupado(true); setErro('');
     try {
-      const nova: Sala = await api('POST', { placar: atual.current });
+      const nova: Sala = await api('POST', { placar: { ...atual.current, data: new Date().toLocaleString('pt-BR') } });
       localStorage.setItem(chave, JSON.stringify(nova)); setSala(nova);
     } catch (e) { setErro((e as Error).message); }
-    finally { setOcupado(false); }
+    finally { criando.current = false; setOcupado(false); }
   }
+  useEffect(() => { if (!sala) void criarSala(); }, [sala]);
+  function abrir() { setAberto(true); void criarSala(); }
   const link = sala ? (sala.origem || window.location.origin) + window.location.pathname + '#/leitura/' + sala.codigo : '';
   return <>
     <button className="live-qr-button" type="button" onClick={abrir} aria-label="Compartilhar placar ao vivo" title="Compartilhar placar ao vivo"><QrCode size={22} /></button>

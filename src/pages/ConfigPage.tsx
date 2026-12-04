@@ -21,6 +21,7 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
   const [vulnerabilidadePontos, setVulnerabilidadePontos] = useState(1500);
   // Histórico de jogos salvos (carregado do código e sincronizado com o LocalStorage)
   const [partidasSalvas, setPartidasSalvas] = useState<PartidaSalva[]>(HISTORICO_JOGOS);
+  const [codigosRemotos, setCodigosRemotos] = useState<Record<string,string>>({});
 
   useEffect(() => {
     const salvasRaw = localStorage.getItem('buraco_partidas_recentes');
@@ -41,6 +42,14 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
     );
 
     setPartidasSalvas(todasPartidas);
+    fetch('/api/partida-ao-vivo?historico=1', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(result => {
+      if (!Array.isArray(result?.partidas)) return;
+      setCodigosRemotos(Object.fromEntries(result.partidas.filter((p: PartidaSalva & { codigo?: string }) => p.codigo).map((p: PartidaSalva & { codigo: string }) => [p.id,p.codigo])));
+      setPartidasSalvas(prev => {
+        const ids = new Set(prev.map(p => p.id));
+        return [...prev, ...result.partidas.filter((p: PartidaSalva) => !ids.has(p.id))];
+      });
+    }).catch(() => {});
     localStorage.setItem('buraco_partidas_recentes', JSON.stringify(todasPartidas));
   }, []);
 
@@ -157,7 +166,7 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
                   <button
                     type="button"
                     className={`btn btn-sm ${finalizada ? 'btn-secondary' : 'btn-primary'}`}
-                    onClick={() => onCarregarPartida(p)}
+                    onClick={() => codigosRemotos[p.id] ? navigate('/leitura/' + codigosRemotos[p.id]) : onCarregarPartida(p)}
                   >
                     {finalizada ? 'Acessar Partida' : 'Continuar Partida'}
                   </button>
