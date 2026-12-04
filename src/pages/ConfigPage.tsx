@@ -53,7 +53,7 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
       <div className={'team-badge badge-'+time}>TIME {time.toUpperCase()}</div>
       <h2>Nomes dos jogadores</h2>
       <p>Informe {numJogadores === 1 ? 'o nome do jogador' : 'os nomes da dupla'}.</p>
-      {valores.slice(0,numJogadores).map((nome,i)=><div className="input-group" key={i}><label className="input-label" htmlFor={time+i}>Nome do jogador {i+1}</label><div className="input-wrapper"><User size={18} className={'input-icon icon-'+time}/><input id={time+i} className={'input-field input-'+time} value={nome} onChange={e=>atualizar(prev=>prev.map((v,j)=>j===i?e.target.value:v))} required maxLength={60} placeholder="Digite o nome" autoComplete="off"/></div></div>)}
+      {valores.slice(0,numJogadores).map((nome,i)=><div className="input-group" key={i}><label className="input-label" htmlFor={time+i}>Nome do jogador {i+1}</label><div className="input-wrapper"><User size={18} className={'input-icon icon-'+time}/><input id={time+i} className={'input-field input-'+time} value={nome} onChange={e=>atualizar(prev=>prev.map((v,j)=>j===i?e.target.value.toLocaleUpperCase('pt-BR'):v))} required maxLength={60} placeholder="Digite o nome" autoComplete="off"/></div></div>)}
       <button className="btn btn-primary wizard-next" disabled={!valores.slice(0,numJogadores).every(v=>v.trim())}>Avançar <ArrowRight size={18}/></button>
     </form>;
   };
