@@ -7,15 +7,16 @@ import './leitura.css';
 
 type Placar = { id: string; metaPontos: number; pontosVulnerabilidade: number; data?: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
 type Sala = { codigo: string; token: string; origem?: string };
+class LiveApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }
 async function api(method: string, body?: object, codigo?: string) {
   const r = await fetch('/api/partida-ao-vivo' + (codigo ? '?codigo=' + encodeURIComponent(codigo) : ''), { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const resposta = await r.json().catch(() => null);
-  if (!r.ok || !resposta) throw new Error(resposta?.error || (r.status === 404 && method === 'POST' ? 'Serviço de compartilhamento não disponível neste servidor.' : r.status === 404 ? 'Partida não encontrada.' : 'Sincronização indisponível. Tente novamente.'));
+  if (!r.ok || !resposta) throw new LiveApiError(resposta?.error || (r.status === 404 && method === 'POST' ? 'Serviço de compartilhamento não disponível neste servidor.' : r.status === 404 ? 'Partida não encontrada.' : 'Sincronização indisponível. Tente novamente.'), r.status);
   return resposta;
 }
 export function CompartilharPartida({ partida }: { partida: Placar }) {
   const chave = 'buraco-cloud-sala-' + partida.id;
-  const [sala, setSala] = useState<Sala | null>(() => { try { return JSON.parse(localStorage.getItem(chave) || 'null'); } catch { return null; } });
+  const [sala, setSala] = useState<Sala | null>(() => { try { const s = JSON.parse(localStorage.getItem(chave) || 'null'); return s?.origem ? null : s; } catch { return null; } });
   const [aberto, setAberto] = useState(false);
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -29,7 +30,7 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
     if (!sala) return;
     const enviar = () => {
       const snapshot = { ...JSON.parse(serial), data: new Date(Number(partida.id)).toLocaleString('pt-BR') };
-      fila.current = fila.current.catch(() => {}).then(() => api('PUT', { ...sala, placar: snapshot })).then(() => setErro('')).catch(() => setErro('Sem sincronização. Tentando novamente…'));
+      fila.current = fila.current.catch(() => {}).then(() => api('PUT', { ...sala, placar: snapshot })).then(() => setErro('')).catch((e: unknown) => { if (e instanceof LiveApiError && (e.status === 403 || e.status === 404)) { localStorage.removeItem(chave); setSala(null); setErro('Código antigo inválido. Gerando novo código…'); } else setErro('Sem sincronização. Tentando novamente…'); });
     };
     enviar();
     const timer = window.setInterval(enviar, 10000);
@@ -55,7 +56,7 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
     window.addEventListener('keydown', fechar);
     return () => { document.body.style.overflow = overflowAnterior; window.removeEventListener('keydown', fechar); };
   }, [aberto]);
-  const link = sala ? (sala.origem || window.location.origin) + window.location.pathname + '#/leitura/' + sala.codigo : '';
+  const link = sala ? 'https://buraco-tau.vercel.app/#/leitura/' + sala.codigo : '';
   return <>
     <button className="live-qr-button" type="button" onClick={abrir} aria-label="Compartilhar placar ao vivo" title="Compartilhar placar ao vivo"><QrCode size={22} /></button>
     {aberto && createPortal(<div className="live-share-fullscreen" role="dialog" aria-modal="true" aria-label="Compartilhar partida"><div className="live-share-fullscreen-content live-share">
