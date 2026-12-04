@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { User, Play, Trophy, AlertTriangle, BookOpen } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { User, Users, Play, Trophy, AlertTriangle, BookOpen, ArrowLeft, ArrowRight, QrCode } from 'lucide-react';
 import type { PartidaSalva } from '../App';
 import { HISTORICO_JOGOS } from '../data/historicoJogos';
 import { normalizarPartidaEmAndamento } from '../utils/pontuacao';
+import './config-wizard.css';
 
 interface ConfigPageProps {
   onIniciar: (jogadoresAzul: string[], jogadoresVerde: string[], meta: number, vulnerabilidade: number) => void;
@@ -10,20 +12,13 @@ interface ConfigPageProps {
 }
 
 export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPartida }) => {
-  // Configuração da quantidade de jogadores por equipe (Geral)
+  const navigate = useNavigate();
+  const [etapa, setEtapa] = useState(0);
   const [numJogadores, setNumJogadores] = useState<1 | 2>(2);
-  
-  // Configuração Time Azul (Time 1)
-  const [jogadoresAzul, setJogadoresAzul] = useState<string[]>(['', '']);
-
-  // Configuração Time Verde (Time 2)
-  const [jogadoresVerde, setJogadoresVerde] = useState<string[]>(['', '']);
-
-  // Meta de pontos
-  const [metaPontos, setMetaPontos] = useState<number>(3000);
-  // Vulnerabilidade
-  const [vulnerabilidadePontos, setVulnerabilidadePontos] = useState<number>(1500);
-
+  const [jogadoresAzul, setJogadoresAzul] = useState(['', '']);
+  const [jogadoresVerde, setJogadoresVerde] = useState(['', '']);
+  const [metaPontos, setMetaPontos] = useState(3000);
+  const [vulnerabilidadePontos, setVulnerabilidadePontos] = useState(1500);
   // Histórico de jogos salvos (carregado do código e sincronizado com o LocalStorage)
   const [partidasSalvas, setPartidasSalvas] = useState<PartidaSalva[]>(HISTORICO_JOGOS);
 
@@ -49,46 +44,34 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
     localStorage.setItem('buraco_partidas_recentes', JSON.stringify(todasPartidas));
   }, []);
 
-  const handleMudarNumJogadores = (num: 1 | 2) => {
-    setNumJogadores(num);
-    if (num === 1) {
-      setJogadoresAzul([jogadoresAzul[0], '']);
-      setJogadoresVerde([jogadoresVerde[0], '']);
-    }
+
+  const escolher = (n: 1 | 2) => { setNumJogadores(n); setEtapa(2); };
+  const nomes = (time: 'azul' | 'verde') => {
+    const valores = time === 'azul' ? jogadoresAzul : jogadoresVerde;
+    const atualizar = time === 'azul' ? setJogadoresAzul : setJogadoresVerde;
+    return <form className="wizard-content" onSubmit={e => { e.preventDefault(); if (valores.slice(0,numJogadores).every(v=>v.trim())) setEtapa(etapa+1); }}>
+      <div className={'team-badge badge-'+time}>TIME {time.toUpperCase()}</div>
+      <h2>Nomes dos jogadores</h2>
+      <p>Informe {numJogadores === 1 ? 'o nome do jogador' : 'os nomes da dupla'}.</p>
+      {valores.slice(0,numJogadores).map((nome,i)=><div className="input-group" key={i}><label className="input-label" htmlFor={time+i}>Nome do jogador {i+1}</label><div className="input-wrapper"><User size={18} className={'input-icon icon-'+time}/><input id={time+i} className={'input-field input-'+time} value={nome} onChange={e=>atualizar(prev=>prev.map((v,j)=>j===i?e.target.value:v))} required maxLength={60} placeholder="Digite o nome" autoComplete="off"/></div></div>)}
+      <button className="btn btn-primary wizard-next" disabled={!valores.slice(0,numJogadores).every(v=>v.trim())}>Avançar <ArrowRight size={18}/></button>
+    </form>;
   };
-
-  const handleMudarNomeAzul = (index: number, valor: string) => {
-    const novos = [...jogadoresAzul];
-    novos[index] = valor;
-    setJogadoresAzul(novos);
+  const ajuste = (meta: boolean) => {
+    const valor = meta ? metaPontos : vulnerabilidadePontos;
+    const max = meta ? 10000 : Math.min(5000,metaPontos);
+    return <div className="wizard-content">
+      <div className="wizard-symbol">{meta ? <Trophy size={30}/> : <AlertTriangle size={30}/>}</div>
+      <h2>{meta ? 'Meta de Pontuação' : 'Vulnerabilidade'}</h2>
+      <p>{meta ? 'Pontuação necessária para vencer a partida' : 'Pontos para o time entrar em vulnerabilidade'}</p>
+      <output className="wizard-value">{valor.toLocaleString('pt-BR')} <small>pts</small></output>
+      <input aria-label={meta?'Meta de pontuação':'Vulnerabilidade'} type="range" min={500} max={max} step={500} value={valor} className="range-slider" onChange={e=>{ const n=Number(e.target.value); if(meta){setMetaPontos(n);setVulnerabilidadePontos(v=>Math.min(v,n));}else setVulnerabilidadePontos(n); }}/>
+      <div className="wizard-range-labels"><span>500</span><span>{max.toLocaleString('pt-BR')}</span></div>
+      <button type="button" className="btn btn-primary wizard-next" onClick={()=>setEtapa(etapa+1)}>Avançar <ArrowRight size={18}/></button>
+    </div>;
   };
-
-  const handleMudarNomeVerde = (index: number, valor: string) => {
-    const novos = [...jogadoresVerde];
-    novos[index] = valor;
-    setJogadoresVerde(novos);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    // Filtra os jogadores válidos com base na quantidade selecionada e converte para UPPERCASE
-    const azulValidos = jogadoresAzul.slice(0, numJogadores).map(n => {
-      const nome = n.trim() || `Jogador ${jogadoresAzul.indexOf(n) + 1}`;
-      return nome.toUpperCase();
-    });
-    const verdeValidos = jogadoresVerde.slice(0, numJogadores).map(n => {
-      const nome = n.trim() || `Jogador ${jogadoresVerde.indexOf(n) + 1}`;
-      return nome.toUpperCase();
-    });
-
-    onIniciar(azulValidos, verdeValidos, metaPontos, vulnerabilidadePontos);
-  };
-
-  return (
-    <div className="config-container">
-      <header className="config-header">
-        <div className="card-title-container">
+  return <div className="config-container wizard-shell">
+    <header className="config-header"><div className="card-title-container">
           <div className="card-title-letter">
             <span className="card-corner top-left">♠</span>
             <span className="card-letter-main">B</span>
@@ -119,231 +102,22 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
             <span className="card-letter-main">O</span>
             <span className="card-corner bottom-right">♥</span>
           </div>
-        </div>
-        <p className="subtitle">Configuração simplificada da sua partida</p>
-      </header>
-
-      <form onSubmit={handleSubmit} className="config-form">
-        {/* SELETOR GERAL DE QUANTIDADE DE JOGADORES */}
-        <div className="glass-panel general-player-count-card">
-          <div className="settings-body">
-            <div>
-              <h2>Jogadores por Equipe</h2>
-              <p className="settings-desc">Selecione quantos jogadores terá cada equipe</p>
-            </div>
-            <div className="player-count-selector">
-              <div className="selector-buttons">
-                <button
-                  type="button"
-                  className={`selector-btn ${numJogadores === 1 ? 'active-geral' : ''}`}
-                  onClick={() => handleMudarNumJogadores(1)}
-                >
-                  1 Jogador
-                </button>
-                <button
-                  type="button"
-                  className={`selector-btn ${numJogadores === 2 ? 'active-geral' : ''}`}
-                  onClick={() => handleMudarNumJogadores(2)}
-                >
-                  2 Jogadores
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="teams-grid">
-          {/* CARD TIME AZUL */}
-          <div className="glass-panel team-setup-card setup-azul">
-            <div className="card-header-accent bg-azul"></div>
-            <div className="card-body">
-              <div className="team-badge badge-azul">TIME AZUL</div>
-              
-              <div className="inputs-container">
-                <div className="input-group">
-                  <label className="input-label">Nome do Jogador 1</label>
-                  <div className="input-wrapper">
-                    <User size={18} className="input-icon icon-azul" />
-                    <input
-                      type="text"
-                      className="input-field input-azul"
-                      placeholder="Ex: João"
-                      value={jogadoresAzul[0]}
-                      onChange={(e) => handleMudarNomeAzul(0, e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {numJogadores === 2 && (
-                  <div className="input-group fade-in">
-                    <label className="input-label">Nome do Jogador 2</label>
-                    <div className="input-wrapper">
-                      <User size={18} className="input-icon icon-azul" />
-                      <input
-                        type="text"
-                        className="input-field input-azul"
-                        placeholder="Ex: Maria"
-                        value={jogadoresAzul[1]}
-                        onChange={(e) => handleMudarNomeAzul(1, e.target.value)}
-                        required={numJogadores === 2}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* CARD TIME VERDE */}
-          <div className="glass-panel team-setup-card setup-verde">
-            <div className="card-header-accent bg-verde"></div>
-            <div className="card-body">
-              <div className="team-badge badge-verde">TIME VERDE</div>
-              
-              <div className="inputs-container">
-                <div className="input-group">
-                  <label className="input-label">Nome do Jogador 1</label>
-                  <div className="input-wrapper">
-                    <User size={18} className="input-icon icon-verde" />
-                    <input
-                      type="text"
-                      className="input-field input-verde"
-                      placeholder="Ex: Carlos"
-                      value={jogadoresVerde[0]}
-                      onChange={(e) => handleMudarNomeVerde(0, e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                {numJogadores === 2 && (
-                  <div className="input-group fade-in">
-                    <label className="input-label">Nome do Jogador 2</label>
-                    <div className="input-wrapper">
-                      <User size={18} className="input-icon icon-verde" />
-                      <input
-                        type="text"
-                        className="input-field input-verde"
-                        placeholder="Ex: Ana"
-                        value={jogadoresVerde[1]}
-                        onChange={(e) => handleMudarNomeVerde(1, e.target.value)}
-                        required={numJogadores === 2}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* CONFIGURAÇÕES DO JOGO (META E VULNERABILIDADE) LADO A LADO */}
-        <div className="settings-grid">
-          {/* CARD CONFIGURAÇÕES DO JOGO (META) */}
-          <div className="glass-panel config-settings-card compact-card">
-            <div className="settings-header">
-              <Trophy className="settings-icon" size={20} />
-              <h2>Meta de Pontuação</h2>
-            </div>
-            
-            <div className="settings-body">
-              <p className="settings-desc">Pontuação necessária para vencer a partida:</p>
-              <div className="range-selector">
-                <input
-                  type="range"
-                  min="500"
-                  max="10000"
-                  step="500"
-                  value={metaPontos}
-                  onChange={(e) => setMetaPontos(Number(e.target.value))}
-                  className="range-slider"
-                />
-                <div className="number-input-wrapper">
-                  <input
-                    type="number"
-                    min="100"
-                    max="50000"
-                    value={metaPontos}
-                    onChange={(e) => setMetaPontos(Math.max(0, Number(e.target.value)))}
-                    className="input-field meta-number-input"
-                  />
-                  <span className="points-unit">pts</span>
-                </div>
-              </div>
-              <div className="quick-meta-buttons">
-                {[3000].map((valor) => (
-                  <button
-                    key={valor}
-                    type="button"
-                    className={`quick-meta-btn ${metaPontos === valor ? 'active' : ''}`}
-                    onClick={() => setMetaPontos(valor)}
-                  >
-                    {valor.toLocaleString('pt-BR')} pts
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* CARD CONFIGURAÇÕES DO JOGO (VULNERABILIDADE) */}
-          <div className="glass-panel config-settings-card compact-card">
-            <div className="settings-header">
-              <AlertTriangle className="settings-icon text-danger" size={20} />
-              <h2>Vulnerabilidade</h2>
-            </div>
-            
-            <div className="settings-body">
-              <p className="settings-desc">Pontos para o time entrar em vulnerabilidade:</p>
-              <div className="range-selector">
-                <input
-                  type="range"
-                  min="500"
-                  max="5000"
-                  step="500"
-                  value={vulnerabilidadePontos}
-                  onChange={(e) => setVulnerabilidadePontos(Number(e.target.value))}
-                  className="range-slider"
-                />
-                <div className="number-input-wrapper">
-                  <input
-                    type="number"
-                    min="100"
-                    max="10000"
-                    value={vulnerabilidadePontos}
-                    onChange={(e) => setVulnerabilidadePontos(Math.max(0, Number(e.target.value)))}
-                    className="input-field meta-number-input"
-                  />
-                  <span className="points-unit">pts</span>
-                </div>
-              </div>
-              <div className="quick-meta-buttons">
-                {[1500].map((valor) => (
-                  <button
-                    key={valor}
-                    type="button"
-                    className={`quick-meta-btn ${vulnerabilidadePontos === valor ? 'active' : ''}`}
-                    onClick={() => setVulnerabilidadePontos(valor)}
-                  >
-                    {valor.toLocaleString('pt-BR')} pts
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="action-buttons">
-          <button type="submit" className="btn btn-primary start-match-btn">
-            <Play size={20} fill="currentColor" />
-            Iniciar Partida
-          </button>
-        </div>
-      </form>
-
-      {/* HISTÓRICO DE JOGOS (SALVO NO CÓDIGO) */}
-      {partidasSalvas.length > 0 && (
-        <div className="glass-panel config-settings-card recent-matches-card">
+        </div></header>
+    {etapa===0 ? <nav className="wizard-menu" aria-label="Menu principal">
+      <button className="btn btn-primary wizard-menu-button" onClick={()=>setEtapa(1)}><Play size={24} fill="currentColor"/> Jogar</button>
+      <button className="btn btn-secondary wizard-menu-button" onClick={()=>navigate('/leitura')}><QrCode size={24}/> Acompanhar</button>
+      <button className="btn btn-secondary wizard-menu-button" onClick={()=>setEtapa(7)}><BookOpen size={24}/> Histórico</button>
+    </nav> : <>
+      <div className="wizard-navigation"><button className="btn btn-secondary btn-sm" onClick={()=>setEtapa(etapa===7?0:etapa-1)}><ArrowLeft size={16}/> Voltar</button>{etapa<=6&&<span>Etapa {etapa} de 6</span>}</div>
+      {etapa<=6&&<div className="wizard-progress" role="progressbar" aria-label="Progresso da configuração" aria-valuenow={etapa} aria-valuemin={0} aria-valuemax={6}>{Array.from({length:6},(_,i)=><span key={i} className={i<etapa?'complete':''}/>)}</div>}
+      <section key={etapa} className="wizard-step">
+        {etapa===1&&<div className="glass-panel wizard-content"><h2>Quantidade de Jogadores</h2><p>Escolha o formato da partida.</p><button className="btn btn-secondary wizard-choice" onClick={()=>escolher(1)}><User size={26}/><span>Mano a Mano <small>1 × 1</small></span><ArrowRight size={18}/></button><button className="btn btn-secondary wizard-choice" onClick={()=>escolher(2)}><Users size={26}/><span>Dupla <small>2 × 2</small></span><ArrowRight size={18}/></button></div>}
+        {etapa===2&&<div className="glass-panel team-setup-card setup-azul"><div className="card-header-accent bg-azul"/>{nomes('azul')}</div>}
+        {etapa===3&&<div className="glass-panel team-setup-card setup-verde"><div className="card-header-accent bg-verde"/>{nomes('verde')}</div>}
+        {etapa===4&&<div className="glass-panel">{ajuste(true)}</div>}
+        {etapa===5&&<div className="glass-panel">{ajuste(false)}</div>}
+        {etapa===6&&<div className="glass-panel wizard-content"><div className="wizard-symbol"><Trophy size={32}/></div><h2>Tudo pronto!</h2><div className="wizard-summary"><strong className="text-azul">{jogadoresAzul.slice(0,numJogadores).join(' / ')}</strong><span>VS</span><strong className="text-verde">{jogadoresVerde.slice(0,numJogadores).join(' / ')}</strong></div><p>Meta: {metaPontos.toLocaleString('pt-BR')} pts · Vulnerabilidade: {vulnerabilidadePontos.toLocaleString('pt-BR')} pts</p><button className="btn btn-primary wizard-next" onClick={()=>onIniciar(jogadoresAzul.slice(0,numJogadores).map(n=>n.trim().toUpperCase()),jogadoresVerde.slice(0,numJogadores).map(n=>n.trim().toUpperCase()),metaPontos,vulnerabilidadePontos)}><Play size={20} fill="currentColor"/> Iniciar a Partida</button></div>}
+        {etapa===7&&(partidasSalvas.length ? (<div className="glass-panel config-settings-card recent-matches-card">
           <div className="settings-header">
             <BookOpen className="settings-icon text-muted" size={22} />
             <h2>Histórico de Jogos</h2>
@@ -391,8 +165,8 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
               );
             })}
           </div>
-        </div>
-      )}
-    </div>
-  );
+        </div>) : <div className="glass-panel wizard-content"><h2>Histórico</h2><p>Nenhuma partida registrada.</p></div>)}
+      </section>
+    </>}
+  </div>;
 };
