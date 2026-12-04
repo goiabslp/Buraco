@@ -42,14 +42,14 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
     } catch (e) { setErro((e as Error).message); }
     finally { setOcupado(false); }
   }
-  const link = sala ? window.location.origin + '/leitura/' + sala.codigo : '';
+  const link = sala ? window.location.origin + window.location.pathname + '#/leitura/' + sala.codigo : '';
   return <>
     <button className="live-qr-button" type="button" onClick={abrir} aria-label="Compartilhar placar ao vivo" title="Compartilhar placar ao vivo"><QrCode size={22} /></button>
     {aberto && <div className="modal-overlay" onClick={() => setAberto(false)}><div className="glass-panel modal-content live-share" onClick={e => e.stopPropagation()}>
       <button className="modal-close-btn" aria-label="Fechar" onClick={() => setAberto(false)}><X size={20}/></button>
       <h3>Compartilhar partida</h3><p>Modo somente leitura</p>
       {ocupado && <p>Gerando código…</p>}{erro && <p role="alert">{erro}</p>}
-      {sala ? <><div className="live-code">{sala.codigo}</div><img className="live-qr-image" alt="QR Code para acompanhar a partida" src={'https://quickchart.io/qr?size=240&text=' + encodeURIComponent(link)} /><p>Escaneie ou acesse /leitura e digite o código.</p><a className="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">Abrir modo leitura</a><button className="btn btn-secondary" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopiado(true); } catch { setErro('Não foi possível copiar. Use o link acima.'); } }}>{copiado ? 'Copiado!' : 'Copiar link'}</button></> : !ocupado && <button className="btn btn-secondary" onClick={abrir}>Tentar novamente</button>}
+      {sala ? <><div className="live-code">{sala.codigo}</div><img className="live-qr-image" alt="QR Code para acompanhar a partida" src={'https://quickchart.io/qr?size=240&text=' + encodeURIComponent(link)} /><p>Escaneie ou acesse Acompanhar e digite o código.</p><a className="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">Abrir modo leitura</a><button className="btn btn-secondary" onClick={async () => { try { await navigator.clipboard.writeText(link); setCopiado(true); } catch { setErro('Não foi possível copiar. Use o link acima.'); } }}>{copiado ? 'Copiado!' : 'Copiar link'}</button></> : !ocupado && <button className="btn btn-secondary" onClick={abrir}>Tentar novamente</button>}
     </div></div>}
   </>;
 }
@@ -79,7 +79,7 @@ export function LeituraPartida() {
     return () => { ativo = false; window.clearInterval(timer); };
   }, [codigo]);
   const nomes = (e: Equipe) => e.jogadores.map(j => j.nome).join(' / ');
-  if (!placar) return <main className="live-screen"><h2>Placar ao vivo</h2><p role="status">{erro || 'Conectando à partida…'}</p><a href="/leitura">Digitar outro código</a></main>;
+  if (!placar) return <main className="live-screen"><h2>Placar ao vivo</h2><p role="status">{erro || 'Conectando à partida…'}</p><a href="#/leitura">Digitar outro código</a></main>;
   const numero = placar.status === 'finalizado' ? placar.rodadas.length : placar.rodadas.length + 1;
   const dealer = placar.ordemJogadores[(numero - 1) % placar.ordemJogadores.length];
   const a = placar.timeAzul.pontuacaoTotal, v = placar.timeVerde.pontuacaoTotal;

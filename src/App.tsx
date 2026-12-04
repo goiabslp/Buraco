@@ -227,7 +227,7 @@ function App() {
 
   // Redirecionamento baseado no status do jogo (ao montar ou se o status mudar)
   useEffect(() => {
-    if (window.location.pathname.startsWith('/leitura')) return;
+    if (window.location.hash.replace(/^#/, '').startsWith('/leitura')) return;
     if (estado.status === 'config') {
       navigate('/');
     } else {
