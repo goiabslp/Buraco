@@ -310,7 +310,7 @@ function App() {
     });
   };
 
-  // Atalho -300: Inserção única com pontuação total de -300 para a equipe
+  // Atalho -300: Master — zera Mão e Morto e define inserção única de apenas -300
   const atalhoMenos300 = (time: 'azul' | 'verde') => {
     setEstado((prev) => {
       if (prev.status === 'finalizado') return prev;
@@ -321,15 +321,21 @@ function App() {
         ...prev,
         pontosTemporariosAzul: time === 'azul' ? [-300] : prev.pontosTemporariosAzul,
         pontosTemporariosVerde: time === 'verde' ? [-300] : prev.pontosTemporariosVerde,
+        pagarMaoAzul: time === 'azul' ? 0 : prev.pagarMaoAzul,
+        pagarMaoVerde: time === 'verde' ? 0 : prev.pagarMaoVerde,
+        pagarMortoAzul: time === 'azul' ? false : prev.pagarMortoAzul,
+        pagarMortoVerde: time === 'verde' ? false : prev.pagarMortoVerde,
         ordemLancamentos: novaOrdem,
       };
     });
   };
 
-  // Define o valor de "Pagar Mão" da equipe na rodada atual (valor positivo a ser debitado; 0 remove)
+  // Define o valor de "Pagar Mão" da equipe na rodada atual (bloqueado se -300 estiver ativo)
   const definirPagarMao = (time: 'azul' | 'verde', valor: number) => {
     setEstado((prev) => {
       if (prev.status === 'finalizado') return prev;
+      const atuais = time === 'azul' ? prev.pontosTemporariosAzul : prev.pontosTemporariosVerde;
+      if (atuais.length === 1 && atuais[0] === -300) return prev;
       return {
         ...prev,
         pagarMaoAzul: time === 'azul' ? valor : prev.pagarMaoAzul,
@@ -338,10 +344,12 @@ function App() {
     });
   };
 
-  // Alterna o estado de "Pagar Morto" (-100 pontos) da equipe na rodada atual
+  // Alterna o estado de "Pagar Morto" (-100 pontos) da equipe na rodada atual (bloqueado se -300 estiver ativo)
   const alternarPagarMorto = (time: 'azul' | 'verde') => {
     setEstado((prev) => {
       if (prev.status === 'finalizado') return prev;
+      const atuais = time === 'azul' ? prev.pontosTemporariosAzul : prev.pontosTemporariosVerde;
+      if (atuais.length === 1 && atuais[0] === -300) return prev;
       return {
         ...prev,
         pagarMortoAzul: time === 'azul' ? !prev.pagarMortoAzul : prev.pagarMortoAzul,
@@ -355,17 +363,20 @@ function App() {
     setEstado((prev) => {
       if (prev.status === 'finalizado') return prev;
 
-      const azulCompleto = prev.pontosTemporariosAzul.length === 2 || 
-        (prev.pontosTemporariosAzul.length === 1 && prev.pontosTemporariosAzul[0] === -300);
-      const verdeCompleto = prev.pontosTemporariosVerde.length === 2 || 
-        (prev.pontosTemporariosVerde.length === 1 && prev.pontosTemporariosVerde[0] === -300);
+      const azulMasterMenos300 =
+        prev.pontosTemporariosAzul.length === 1 && prev.pontosTemporariosAzul[0] === -300;
+      const verdeMasterMenos300 =
+        prev.pontosTemporariosVerde.length === 1 && prev.pontosTemporariosVerde[0] === -300;
+
+      const azulCompleto = prev.pontosTemporariosAzul.length === 2 || azulMasterMenos300;
+      const verdeCompleto = prev.pontosTemporariosVerde.length === 2 || verdeMasterMenos300;
 
       if (!azulCompleto || !verdeCompleto) return prev;
 
-      const maoAzul = prev.pagarMaoAzul || 0;
-      const maoVerde = prev.pagarMaoVerde || 0;
-      const mortoAzul = Boolean(prev.pagarMortoAzul);
-      const mortoVerde = Boolean(prev.pagarMortoVerde);
+      const maoAzul = azulMasterMenos300 ? 0 : (prev.pagarMaoAzul || 0);
+      const maoVerde = verdeMasterMenos300 ? 0 : (prev.pagarMaoVerde || 0);
+      const mortoAzul = azulMasterMenos300 ? false : Boolean(prev.pagarMortoAzul);
+      const mortoVerde = verdeMasterMenos300 ? false : Boolean(prev.pagarMortoVerde);
 
       const somaAzulBase = prev.pontosTemporariosAzul.reduce((acc, val) => acc + val, 0);
       const somaVerdeBase = prev.pontosTemporariosVerde.reduce((acc, val) => acc + val, 0);

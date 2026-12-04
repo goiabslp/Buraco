@@ -609,29 +609,31 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                     </>
                   )}
 
-                  {/* Botões de penalidade por equipe: Pagar Mão e Pagar Morto */}
-                  <div className="penalty-buttons-row">
-                    <button
-                      type="button"
-                      className={`btn btn-penalty ${maoValor > 0 ? 'btn-penalty-active' : ''}`}
-                      onClick={() => abrirModalMao(time)}
-                      disabled={status === 'finalizado'}
-                      title="Debitar pontos de mão da equipe nesta rodada"
-                    >
-                      {maoValor > 0 ? `Mão (-${maoValor})` : 'Pagar Mão'}
-                    </button>
+                  {/* Botões de penalidade por equipe: Pagar Mão e Pagar Morto (ocultos quando -300 master está ativo) */}
+                  {!(pontosTemp.length === 1 && pontosTemp[0] === -300) && (
+                    <div className="penalty-buttons-row">
+                      <button
+                        type="button"
+                        className={`btn btn-penalty ${maoValor > 0 ? 'btn-penalty-active' : ''}`}
+                        onClick={() => abrirModalMao(time)}
+                        disabled={status === 'finalizado'}
+                        title="Debitar pontos de mão da equipe nesta rodada"
+                      >
+                        {maoValor > 0 ? `Mão (-${maoValor})` : 'Pagar Mão'}
+                      </button>
 
-                    <button
-                      type="button"
-                      className={`btn btn-penalty ${mortoPago ? 'btn-penalty-active' : ''}`}
-                      onClick={() => onAlternarPagarMorto(time)}
-                      disabled={status === 'finalizado'}
-                      aria-pressed={mortoPago}
-                      title="Penalizar a equipe com -100 pontos por pagar o morto"
-                    >
-                      {mortoPago ? 'Morto (-100)' : 'Pagar Morto'}
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        className={`btn btn-penalty ${mortoPago ? 'btn-penalty-active' : ''}`}
+                        onClick={() => onAlternarPagarMorto(time)}
+                        disabled={status === 'finalizado'}
+                        aria-pressed={mortoPago}
+                        title="Penalizar a equipe com -100 pontos por pagar o morto"
+                      >
+                        {mortoPago ? 'Morto (-100)' : 'Pagar Morto'}
+                      </button>
+                    </div>
+                  )}
 
                   {temAlgoLancado && (
                     <button
