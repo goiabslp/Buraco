@@ -601,7 +601,7 @@ function App() {
           element={
             estado.status !== 'config' ? (
               <PartidaPage
-                compartilhamento={<CompartilharPartida key={estado.id} partida={{ id: estado.id || "", timeAzul: estado.timeAzul, timeVerde: estado.timeVerde, rodadas: estado.rodadas, ordemJogadores: estado.ordemJogadores || [], status: estado.status, vencedor: estado.vencedor }} />}
+                compartilhamento={<CompartilharPartida key={estado.id} partida={{ id: estado.id || "", timeAzul: estado.timeAzul, timeVerde: estado.timeVerde, rodadas: estado.rodadas, ordemJogadores: estado.ordemJogadores || [], status: estado.status, vencedor: estado.vencedor, pontosTemporariosAzul: estado.pontosTemporariosAzul, pontosTemporariosVerde: estado.pontosTemporariosVerde, pagarMaoAzul: estado.pagarMaoAzul || 0, pagarMaoVerde: estado.pagarMaoVerde || 0, pagarMortoAzul: Boolean(estado.pagarMortoAzul), pagarMortoVerde: Boolean(estado.pagarMortoVerde) }} />}
                 timeAzul={estado.timeAzul}
                 timeVerde={estado.timeVerde}
                 rodadas={estado.rodadas}

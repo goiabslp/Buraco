@@ -4,7 +4,7 @@ import { QrCode, List, X } from 'lucide-react';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import './leitura.css';
 
-type Placar = { id: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null };
+type Placar = { id: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
 type Sala = { codigo: string; token: string };
 async function api(method: string, body?: object, codigo?: string) {
   const r = await fetch('/api/partida-ao-vivo' + (codigo ? '?codigo=' + encodeURIComponent(codigo) : ''), { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
@@ -55,8 +55,10 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
 }
 export function EntrarPartida() {
   const [codigo, setCodigo] = useState('');
+  const [erro, setErro] = useState('');
+  const [buscando, setBuscando] = useState(false);
   const navigate = useNavigate();
-  return <main className="live-screen"><h2>Acompanhar partida</h2><form className="live-share" onSubmit={e => { e.preventDefault(); if (/^[A-Z0-9]{4}$/.test(codigo)) navigate('/leitura/' + codigo); }}><label htmlFor="codigo">Código da partida</label><input id="codigo" className="live-code-input" maxLength={4} value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoComplete="off" required pattern="[A-Z0-9]{4}"/><button className="btn btn-primary" disabled={codigo.length !== 4}>Acompanhar</button></form></main>;
+  return <main className="live-screen"><button className="btn btn-secondary" onClick={()=>navigate('/')}>Voltar</button><div className="glass-panel wizard-content"><QrCode size={32} style={{alignSelf:'center'}}/><h2>Acompanhar partida</h2><p>Digite o código de quatro caracteres exibido no QR Code da partida.</p><form className="live-share" onSubmit={async e => { e.preventDefault(); if (buscando || !/^[A-Z0-9]{4}$/.test(codigo)) return; setBuscando(true); setErro(''); try { await api('GET', undefined, codigo); navigate('/leitura/' + codigo); } catch(e) { setErro((e as Error).message); } finally { setBuscando(false); } }}><label htmlFor="codigo">Código da partida</label><input id="codigo" className="live-code-input" maxLength={4} value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="A7B2" disabled={buscando} required pattern="[A-Z0-9]{4}"/>{erro && <p role="alert">{erro}</p>}<button className="btn btn-primary" disabled={codigo.length !== 4 || buscando}>{buscando ? 'Conectando…' : 'Acompanhar'}</button></form></div></main>;
 }
 export function LeituraPartida() {
   const { codigo = '' } = useParams();
@@ -73,7 +75,7 @@ export function LeituraPartida() {
       catch (e) { if (ativo) setErro((e as Error).message); }
       finally { emCurso = false; }
     }
-    void carregar(); const timer = window.setInterval(carregar, 2000);
+    void carregar(); const timer = window.setInterval(carregar, 1000);
     return () => { ativo = false; window.clearInterval(timer); };
   }, [codigo]);
   const nomes = (e: Equipe) => e.jogadores.map(j => j.nome).join(' / ');
@@ -81,10 +83,13 @@ export function LeituraPartida() {
   const numero = placar.status === 'finalizado' ? placar.rodadas.length : placar.rodadas.length + 1;
   const dealer = placar.ordemJogadores[(numero - 1) % placar.ordemJogadores.length];
   const a = placar.timeAzul.pontuacaoTotal, v = placar.timeVerde.pontuacaoTotal;
+  const parcialAzul = (placar.pontosTemporariosAzul || []).reduce((s,n)=>s+n,0) - (placar.pagarMaoAzul || 0) - (placar.pagarMortoAzul ? 100 : 0);
+  const parcialVerde = (placar.pontosTemporariosVerde || []).reduce((s,n)=>s+n,0) - (placar.pagarMaoVerde || 0) - (placar.pagarMortoVerde ? 100 : 0);
   return <main className="live-screen">
     <div className="live-top"><span>{erro ? 'Reconectando…' : placar.status === 'finalizado' ? 'Partida finalizada' : '● Ao vivo'}</span><span>{codigo.toUpperCase()} · Rodada {numero}</span></div>
     <div className="dealer-banner">🎴 BARALHO: <strong className={dealer ? 'text-' + dealer.time : ''}>{dealer?.nome || 'A definir'}</strong></div>
     <div className="scoreboard-grid"><div className="score-team-panel panel-azul"><h2 className="team-names text-azul">{nomes(placar.timeAzul)}</h2><div className="score-display text-azul">{a}</div></div><div className="scoreboard-vs">VS</div><div className="score-team-panel panel-verde"><h2 className="team-names text-verde">{nomes(placar.timeVerde)}</h2><div className="score-display text-verde">{v}</div></div></div>
+    {placar.status !== "finalizado" && <div className="glass-panel" style={{padding:14,display:"grid",gridTemplateColumns:"1fr 1fr",textAlign:"center",gap:10}}><div>Rodada {numero} · Azul<br/><strong className="text-azul">{parcialAzul} pts</strong></div><div>Rodada {numero} · Verde<br/><strong className="text-verde">{parcialVerde} pts</strong></div></div>}
     <div className="live-difference"><small>Diferença entre as equipes</small><strong className={a > v ? 'text-azul' : v > a ? 'text-verde' : ''}>{Math.abs(a-v)} pts</strong><span>{a === v ? 'Empate' : (a > v ? nomes(placar.timeAzul) : nomes(placar.timeVerde)) + ' na frente'}</span></div>
     {erro && <p role="status">{erro} Último placar recebido.</p>}
     <button className="btn btn-secondary live-rounds-button" onClick={() => setRodadas(true)}><List size={18}/> RODADAS</button>
