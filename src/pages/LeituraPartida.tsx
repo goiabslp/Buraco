@@ -5,11 +5,12 @@ import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import './leitura.css';
 
 type Placar = { id: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
-type Sala = { codigo: string; token: string };
+type Sala = { codigo: string; token: string; origem?: string };
 async function api(method: string, body?: object, codigo?: string) {
   const r = await fetch('/api/partida-ao-vivo' + (codigo ? '?codigo=' + encodeURIComponent(codigo) : ''), { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
-  if (!r.ok) throw new Error(r.status === 404 ? 'Partida não encontrada.' : 'Sincronização indisponível. Tente novamente.');
-  return r.json();
+  const resposta = await r.json().catch(() => null);
+  if (!r.ok || !resposta) throw new Error(resposta?.error || (r.status === 404 && method === 'POST' ? 'Serviço de compartilhamento não disponível neste servidor.' : r.status === 404 ? 'Partida não encontrada.' : 'Sincronização indisponível. Tente novamente.'));
+  return resposta;
 }
 export function CompartilharPartida({ partida }: { partida: Placar }) {
   const chave = 'buraco-sala-' + partida.id;
@@ -42,7 +43,7 @@ export function CompartilharPartida({ partida }: { partida: Placar }) {
     } catch (e) { setErro((e as Error).message); }
     finally { setOcupado(false); }
   }
-  const link = sala ? window.location.origin + window.location.pathname + '#/leitura/' + sala.codigo : '';
+  const link = sala ? (sala.origem || window.location.origin) + window.location.pathname + '#/leitura/' + sala.codigo : '';
   return <>
     <button className="live-qr-button" type="button" onClick={abrir} aria-label="Compartilhar placar ao vivo" title="Compartilhar placar ao vivo"><QrCode size={22} /></button>
     {aberto && <div className="modal-overlay" onClick={() => setAberto(false)}><div className="glass-panel modal-content live-share" onClick={e => e.stopPropagation()}>

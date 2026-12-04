@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { liveLocalPlugin } from './dev/liveLocalPlugin';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,5 +60,6 @@ function historicoPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), historicoPlugin()],
+  plugins: [react(), historicoPlugin(), liveLocalPlugin()],
+  server: { host: true },
 });
