@@ -7,7 +7,7 @@ import './leitura.css';
 
 type Placar = { id: string; metaPontos: number; pontosVulnerabilidade: number; data?: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
 type Sala = { codigo: string; token: string; origem?: string };
-class LiveApiError extends Error { constructor(message: string, readonly status: number) { super(message); } }
+class LiveApiError extends Error { readonly status: number; constructor(message: string, status: number) { super(message); this.status = status; } }
 async function api(method: string, body?: object, codigo?: string) {
   const r = await fetch('/api/partida-ao-vivo' + (codigo ? '?codigo=' + encodeURIComponent(codigo) : ''), { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const resposta = await r.json().catch(() => null);
