@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { liveLocalPlugin } from './dev/liveLocalPlugin';
+import { liveLocalPlugin } from './dev/liveLocalPlugin.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
