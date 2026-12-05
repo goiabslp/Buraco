@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pwaPlugin } from './dev/pwaPlugin.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +60,6 @@ function historicoPlugin(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), historicoPlugin()],
+  plugins: [react(), historicoPlugin(), pwaPlugin()],
   server: { host: true, proxy: { '/api/partida-ao-vivo': { target: 'https://jmqyfjjhokxgqrsponrp.supabase.co', changeOrigin: true, rewrite: p => p.replace(/^\/api\/partida-ao-vivo/, '/functions/v1/buraco-live') } } },
 });

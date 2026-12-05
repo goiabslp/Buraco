@@ -1,0 +1,38 @@
+{
+  "id": "/",
+  "name": "Buraco — Placar",
+  "short_name": "Buraco",
+  "description": "Controle de pontuação e acompanhamento de partidas de Buraco.",
+  "lang": "pt-BR",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c1320",
+  "theme_color": "#0c1320",
+  "icons": [
+    {
+      "src": "/icons/buraco-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/buraco-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/buraco-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Acompanhar partida",
+      "url": "/#/leitura"
+    }
+  ]
+}

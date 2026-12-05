@@ -5,6 +5,7 @@ import type { PartidaSalva } from '../App';
 import { HISTORICO_JOGOS } from '../data/historicoJogos';
 import { normalizarPartidaEmAndamento } from '../utils/pontuacao';
 import './config-wizard.css';
+import { PwaControls } from '../PwaControls';
 
 interface ConfigPageProps {
   onIniciar: (jogadoresAzul: string[], jogadoresVerde: string[], meta: number, vulnerabilidade: number) => void;
@@ -116,6 +117,7 @@ export const ConfigPage: React.FC<ConfigPageProps> = ({ onIniciar, onCarregarPar
       <button className="btn btn-primary wizard-menu-button" onClick={()=>setEtapa(1)}><Play size={24} fill="currentColor"/> Jogar</button>
       <button className="btn btn-secondary wizard-menu-button" onClick={()=>navigate('/leitura')}><QrCode size={24}/> Acompanhar</button>
       <button className="btn btn-secondary wizard-menu-button" onClick={()=>setEtapa(7)}><BookOpen size={24}/> Histórico</button>
+    <PwaControls />
     </nav> : <>
       <div className="wizard-navigation"><button className="btn btn-secondary btn-sm" onClick={()=>setEtapa(etapa===7?0:etapa-1)}><ArrowLeft size={16}/> Voltar</button>{etapa<=6&&<span>Etapa {etapa} de 6</span>}</div>
       {etapa<=6&&<div className="wizard-progress" role="progressbar" aria-label="Progresso da configuração" aria-valuenow={etapa} aria-valuemin={0} aria-valuemax={6}>{Array.from({length:6},(_,i)=><span key={i} className={i<etapa?'complete':''}/>)}</div>}
