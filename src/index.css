@@ -3232,3 +3232,48 @@ body {
     height: 28px;
   }
 }
+
+/* Match viewport: safe-area-aware layout in browser and installed PWA. */
+.partida-container.match-viewport{--match-gap:clamp(10px,1.8dvh,22px);--match-side:clamp(10px,3vw,24px);width:100%;max-width:900px;height:100vh;height:100dvh;min-height:0;max-height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--match-gap);padding:calc(max(10px,env(safe-area-inset-top)) + 4px) max(var(--match-side),env(safe-area-inset-right)) calc(max(10px,env(safe-area-inset-bottom)) + 4px) max(var(--match-side),env(safe-area-inset-left));animation:none;overflow:visible}
+.match-content{min-height:0;min-width:0;display:flex;flex-direction:column;gap:var(--match-gap);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:2px;box-sizing:border-box}
+.match-content>*{flex-shrink:0;min-width:0}
+.match-viewport .partida-header{gap:clamp(8px,1.5dvh,18px);padding:clamp(10px,1.8dvh,20px);overflow:visible}
+.match-viewport .header-meta{gap:8px;padding-bottom:8px}
+.match-viewport .header-meta-item,.match-viewport .header-round-badge{min-width:0}
+.match-viewport .header-round-badge{flex-direction:row;align-items:center}
+.match-viewport .dealer-banner{margin-top:0;padding:clamp(8px,1.4dvh,15px)}
+.match-viewport .dealer-info,.match-viewport .dealer-text-single{min-width:0}
+.match-viewport .scoreboard-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:clamp(8px,2vw,20px)}
+.match-viewport .score-team-panel{min-width:0;min-height:clamp(88px,15dvh,165px);padding:clamp(10px,1.6dvh,20px);justify-content:center;overflow:visible}
+.match-viewport .scoreboard-vs{align-self:center}
+.match-viewport .team-names{display:block;overflow:visible;overflow-wrap:anywhere;white-space:normal;line-height:1.2}
+.match-viewport .score-team-panel .tag-vulneravel{position:static;transform:none;margin-top:5px;font-size:clamp(9px,2vw,11px);white-space:normal}
+.match-viewport .round-live-summary{padding:clamp(10px,1.8dvh,20px) 12px}
+.match-viewport .round-live-item{gap:5px}
+.match-viewport .controls-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,18px)}
+.match-viewport .control-card-body{padding:clamp(8px,1.7dvh,18px);gap:clamp(8px,1.4dvh,14px)}
+.match-viewport .control-card-body h3{font-size:clamp(.78rem,2.7vw,1.1rem)}
+.match-viewport .control-buttons{gap:clamp(7px,1.2dvh,12px)}
+.match-viewport .control-buttons .btn{min-height:44px;line-height:1.15;padding:8px 5px;font-size:clamp(.70rem,2.75vw,1rem);white-space:normal;overflow-wrap:anywhere}
+.match-viewport .control-buttons .btn svg{flex-shrink:0}
+.match-viewport .control-buttons .btn-penalty{min-height:44px;font-size:clamp(.64rem,2.35vw,.9rem)!important;padding:6px 3px!important}
+.match-viewport .penalty-buttons-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.match-viewport .round-status-box{min-height:0;padding:6px}
+.match-dock{width:100%;min-width:0;display:flex;flex-direction:column;gap:8px;align-self:end;z-index:20}
+.match-dock .confirm-round-section{position:static;bottom:auto;margin:0;animation:none}
+.match-dock .confirm-round-btn{width:100%;min-height:44px;padding:10px;font-size:.95rem}
+.match-dock .history-section{padding:8px;margin:0}
+.match-dock .section-header{margin:0;padding:0;border:0}
+.match-dock .section-title{display:none}
+.match-dock .section-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.match-dock .btn-historico-mobile{display:inline-flex!important}
+.match-dock .section-actions .btn{width:100%;min-width:0;min-height:46px;padding:8px 3px;gap:4px;justify-content:center;font-size:clamp(.66rem,2.5vw,.95rem);white-space:normal}
+.match-dock .section-actions .btn svg{flex-shrink:0;width:14px;height:14px}
+.match-rounds-modal{max-width:850px;width:100%;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)}
+.match-rounds-modal .table-responsive{display:block;overflow-x:auto}
+.match-rounds-modal .modal-title{padding-right:36px;margin-bottom:16px}
+.match-viewport>.modal-overlay{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.match-viewport>.modal-overlay>.modal-content{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)}
+@media(max-width:640px){.match-viewport .header-meta{justify-content:space-between;flex-wrap:wrap}.match-viewport .meta-label,.match-viewport .round-label{font-size:.64rem}.match-viewport .live-qr-button{margin-left:2px;padding:6px}.match-viewport .score-display{font-size:clamp(2.5rem,12vw,3.8rem)}.match-viewport .team-names{font-size:clamp(.7rem,2.8vw,.9rem)}}
+@media(max-height:740px) and (max-width:640px){.partida-container.match-viewport{--match-gap:8px}.match-viewport .partida-header{padding:8px;gap:7px}.match-viewport .score-team-panel{min-height:74px;padding:6px}.match-viewport .score-display{font-size:2.55rem}.match-viewport .round-live-summary{padding:7px}.match-viewport .control-card-body{padding:7px;gap:6px}.match-viewport .control-buttons{gap:5px}.match-viewport .dealer-banner{padding:6px}.match-dock .history-section{padding:5px}}
+@media(display-mode:standalone){html,body,#root{min-height:100%;min-height:100dvh}body{background-color:#0c1320}.config-container.wizard-shell,.live-screen{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}}

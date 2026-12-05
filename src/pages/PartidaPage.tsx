@@ -390,7 +390,8 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   };
 
   return (
-    <div className="partida-container">
+    <div className="partida-container match-viewport">
+      <div className="match-content">
       {/* CABEÇALHO */}
       <header className="partida-header glass-panel">
         <div className="header-meta">
@@ -653,7 +654,8 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
         })}
       </div>
 
-      {/* BOTÃO ÚNICO DE CONFIRMAÇÃO */}
+      </div>
+      <footer className="match-dock" aria-label="Ações da partida">
       {temAmbosLancamentos && (
         <div className="confirm-round-section fade-in">
           <button
@@ -668,7 +670,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
       )}
 
       {/* HISTÓRICO / TABELA DE RODADAS */}
-      <section className={`glass-panel history-section ${historicoAberto ? 'historico-aberto' : ''}`}>
+      <section className="glass-panel history-section match-dock-actions">
         <div className="section-header">
           <h2 className="section-title">Histórico de Rodadas</h2>
           <div className="section-actions">
@@ -680,7 +682,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
               aria-expanded={historicoAberto}
               title="Mostrar ou ocultar a tabela de rodadas"
             >
-              {historicoAberto ? <ChevronUp size={16} /> : <List size={16} />} Rodadas
+              <List size={16} /> Rodadas
             </button>
             <button 
               type="button" 
@@ -709,8 +711,9 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             </button>
           </div>
         </div>
-        {renderTabelaRodadas()}
       </section>
+      </footer>
+      {historicoAberto && <div className="modal-overlay" onClick={()=>setHistoricoAberto(false)}><div className="glass-panel modal-content match-rounds-modal" role="dialog" aria-modal="true" aria-label="Histórico de rodadas" onClick={e=>e.stopPropagation()}><button type="button" className="modal-close-btn" aria-label="Fechar rodadas" onClick={()=>setHistoricoAberto(false)}><X size={20}/></button><h3 className="modal-title">Histórico de Rodadas</h3>{renderTabelaRodadas()}</div></div>}
 
       {/* MODAL DE LANÇAMENTO DE PONTUAÇÃO */}
       {modalAberto && modalTime && (() => {
