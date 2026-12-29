@@ -1,0 +1,29 @@
+.history-reports { display: grid; gap: 18px; min-width: 0; }
+.history-round-list { display: grid; gap: 10px; }
+.history-round { min-width: 0; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.025); }
+.history-round-trigger { display: grid; grid-template-columns: minmax(0,1fr) auto 18px; align-items: center; gap: 10px; min-height: 58px; padding: 12px; cursor: pointer; list-style: none; }
+.history-round-trigger::-webkit-details-marker { display: none; }
+.history-round-trigger:focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; border-radius: 10px; }
+.history-round-heading { min-width: 0; display: grid; gap: 3px; }
+.history-round-heading strong { font-size: .95rem; }
+.history-round-heading small { color: var(--text-secondary); font-size: .74rem; overflow-wrap: anywhere; }
+.history-round-scores { display: flex; align-items: center; gap: 7px; font-size: .85rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-vs, .history-chevron { color: var(--text-secondary); }
+.history-round[open] .history-chevron { transform: rotate(180deg); }
+.history-round[open] .history-round-trigger { border-bottom: 1px solid rgba(255,255,255,.09); }
+.history-report-grid { padding: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.history-report-grid .round-report-card, .history-summary-grid .round-report-card { min-width: 0; }
+.history-report-grid .round-report-team-name small { display: block; font-weight: 600; font-size: .76rem; margin-top: 5px; overflow-wrap: anywhere; }
+.history-reports .report-row-label { min-width: 0; overflow-wrap: anywhere; }
+.history-reports .report-row-value { flex-shrink: 0; }
+.history-legacy-note { font-size: .75rem; color: var(--text-secondary); line-height: 1.45; margin: 0; }
+.history-match-summary { display: grid; gap: 8px; }
+.history-match-summary h4 { color: var(--text-secondary); font-size: .86rem; margin: 0; }
+.history-summary-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.history-summary-grid .round-report-row { font-size: .8rem; }
+@media (max-width: 600px) {
+  .history-report-grid, .history-summary-grid { grid-template-columns: minmax(0,1fr); }
+  .history-round-trigger { grid-template-columns: minmax(0,1fr) 18px; gap: 6px; }
+  .history-round-scores { grid-column: 1; grid-row: 2; font-size: .9rem; }
+  .history-chevron { grid-column: 2; grid-row: 1 / span 2; }
+}

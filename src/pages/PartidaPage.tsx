@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users, List } from 'lucide-react';
 import { arredondarTerminadoEm5, somarRodadasBruto } from '../utils/pontuacao';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
+import { HistoricoRodadas } from './HistoricoRodadas';
 
 interface PartidaPageProps {
   compartilhamento?: React.ReactNode;
@@ -269,125 +270,6 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   const totalJogadores = ordemJogadores.length || 4;
   const indiceCarteador = (rodadaAtual - 1) % totalJogadores;
   const carteadorAtual = ordemJogadores && ordemJogadores.length > 0 ? ordemJogadores[indiceCarteador] : null;
-
-  // Renderização da tabela de rodadas acumuladas
-  const renderTabelaRodadas = () => {
-    if (rodadas.length === 0) {
-      return (
-        <div className="sem-rodadas">
-          Nenhuma rodada finalizada ainda. Lance a pontuação de ambos os times para computar a rodada.
-        </div>
-      );
-    }
-
-    const totalAzul = timeAzul.pontuacaoTotal;
-    const totalVerde = timeVerde.pontuacaoTotal;
-    const limiteVulnerabilidade = pontosVulnerabilidade || 1500;
-
-    const faltaVulnerarAzul = Math.max(0, limiteVulnerabilidade - totalAzul);
-    const faltaVulnerarVerde = Math.max(0, limiteVulnerabilidade - totalVerde);
-
-    const faltaMetaAzul = Math.max(0, metaPontos - totalAzul);
-    const faltaMetaVerde = Math.max(0, metaPontos - totalVerde);
-
-    return (
-      <div className="table-responsive">
-        <table className="rounds-table">
-          <thead>
-            <tr>
-              <th>Rodada</th>
-              <th>Dá as Cartas</th>
-              <th>Time Azul ({nomeAzulExibicao})</th>
-              <th>Time Verde ({nomeVerdeExibicao})</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rodadas.map((r) => {
-              const azulPositivo = r.pontosAzul >= 0;
-              const verdePositivo = r.pontosVerde >= 0;
-              const idxCarteadorRodada = (r.numero - 1) % totalJogadores;
-              const carteadorRodada = ordemJogadores && ordemJogadores.length > 0 ? ordemJogadores[idxCarteadorRodada] : null;
-
-              return (
-                <tr key={r.numero} className="round-row">
-                  <td className="round-num">RD {r.numero}</td>
-                  <td className="round-dealer-cell">
-                    {carteadorRodada ? (
-                      <span className={`round-dealer-tag dealer-tag-${carteadorRodada.time}`}>
-                        🎴 {carteadorRodada.nome} (#{carteadorRodada.numero})
-                      </span>
-                    ) : (
-                      <span className="text-muted">-</span>
-                    )}
-                  </td>
-                  <td className={`round-score-change ${azulPositivo ? 'positivo' : 'negativo'}`}>
-                    <div>{azulPositivo ? `+${r.pontosAzul}` : r.pontosAzul}</div>
-                    {((r.maoAzul && r.maoAzul > 0) || r.mortoAzul) && (
-                      <div className="round-penalties">
-                        {r.maoAzul && r.maoAzul > 0 && (
-                          <span className="round-penalty-tag">Mão: -{r.maoAzul}</span>
-                        )}
-                        {r.mortoAzul && (
-                          <span className="round-penalty-tag">Morto: -100</span>
-                        )}
-                      </div>
-                    )}
-                  </td>
-                  <td className={`round-score-change ${verdePositivo ? 'positivo' : 'negativo'}`}>
-                    <div>{verdePositivo ? `+${r.pontosVerde}` : r.pontosVerde}</div>
-                    {((r.maoVerde && r.maoVerde > 0) || r.mortoVerde) && (
-                      <div className="round-penalties">
-                        {r.maoVerde && r.maoVerde > 0 && (
-                          <span className="round-penalty-tag">Mão: -{r.maoVerde}</span>
-                        )}
-                        {r.mortoVerde && (
-                          <span className="round-penalty-tag">Morto: -100</span>
-                        )}
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr className="tfoot-row tfoot-total">
-              <td className="tfoot-metric" colSpan={2}>TOTAL ACUMULADO</td>
-              <td className="tfoot-val azul-acc">{totalAzul} pts</td>
-              <td className="tfoot-val verde-acc">{totalVerde} pts</td>
-            </tr>
-            <tr className="tfoot-row tfoot-diferenca">
-              <td className="tfoot-metric" colSpan={2}>DIFERENÇA ATUAL</td>
-              <td className="tfoot-val azul-acc" style={{ color: totalAzul > totalVerde ? '#60a5fa' : 'var(--text-muted)', fontWeight: totalAzul > totalVerde ? 800 : 'normal' }}>
-                {totalAzul > totalVerde ? `+${totalAzul - totalVerde} pts` : totalAzul === totalVerde ? '0 pts' : '-'}
-              </td>
-              <td className="tfoot-val verde-acc" style={{ color: totalVerde > totalAzul ? '#34d399' : 'var(--text-muted)', fontWeight: totalVerde > totalAzul ? 800 : 'normal' }}>
-                {totalVerde > totalAzul ? `+${totalVerde - totalAzul} pts` : totalAzul === totalVerde ? '0 pts' : '-'}
-              </td>
-            </tr>
-            <tr className="tfoot-row tfoot-vulnerabilidade">
-              <td className="tfoot-metric" colSpan={2}>FALTA P/ VULNERAR (Meta: {limiteVulnerabilidade})</td>
-              <td className={`tfoot-val ${faltaVulnerarAzul === 0 ? 'vulneravel-texto' : 'azul-acc'}`}>
-                {faltaVulnerarAzul === 0 ? 'VULNERÁVEL' : `${faltaVulnerarAzul} pts`}
-              </td>
-              <td className={`tfoot-val ${faltaVulnerarVerde === 0 ? 'vulneravel-texto' : 'verde-acc'}`}>
-                {faltaVulnerarVerde === 0 ? 'VULNERÁVEL' : `${faltaVulnerarVerde} pts`}
-              </td>
-            </tr>
-            <tr className="tfoot-row tfoot-meta">
-              <td className="tfoot-metric" colSpan={2}>RESTANTE PARA VITÓRIA (Meta: {metaPontos})</td>
-              <td className={`tfoot-val ${faltaMetaAzul === 0 ? 'meta-atingida-texto' : 'azul-acc'}`}>
-                {faltaMetaAzul === 0 ? 'META ATINGIDA' : `${faltaMetaAzul} pts`}
-              </td>
-              <td className={`tfoot-val ${faltaMetaVerde === 0 ? 'meta-atingida-texto' : 'verde-acc'}`}>
-                {faltaMetaVerde === 0 ? 'META ATINGIDA' : `${faltaMetaVerde} pts`}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    );
-  };
 
   return (
     <div className="partida-container match-viewport">
@@ -674,13 +556,13 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
         <div className="section-header">
           <h2 className="section-title">Histórico de Rodadas</h2>
           <div className="section-actions">
-            {/* Botão exclusivo do mobile para abrir/fechar a tabela de rodadas */}
+            {/* Abre o relatório de todas as rodadas */}
             <button
               type="button"
               className="btn btn-secondary btn-sm btn-historico-mobile"
               onClick={() => setHistoricoAberto((aberto) => !aberto)}
               aria-expanded={historicoAberto}
-              title="Mostrar ou ocultar a tabela de rodadas"
+              title="Consultar os relatórios das rodadas"
             >
               <List size={16} /> Rodadas
             </button>
@@ -713,7 +595,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
         </div>
       </section>
       </footer>
-      {historicoAberto && <div className="modal-overlay" onClick={()=>setHistoricoAberto(false)}><div className="glass-panel modal-content match-rounds-modal" role="dialog" aria-modal="true" aria-label="Histórico de rodadas" onClick={e=>e.stopPropagation()}><button type="button" className="modal-close-btn" aria-label="Fechar rodadas" onClick={()=>setHistoricoAberto(false)}><X size={20}/></button><h3 className="modal-title">Histórico de Rodadas</h3>{renderTabelaRodadas()}</div></div>}
+      {historicoAberto && <div className="modal-overlay" onClick={()=>setHistoricoAberto(false)}><div className="glass-panel modal-content match-rounds-modal" role="dialog" aria-modal="true" aria-label="Histórico de rodadas" onClick={e=>e.stopPropagation()}><button type="button" className="modal-close-btn" aria-label="Fechar rodadas" onClick={()=>setHistoricoAberto(false)}><X size={20}/></button><h3 className="modal-title">Histórico de Rodadas</h3><HistoricoRodadas rodadas={rodadas} timeAzul={timeAzul} timeVerde={timeVerde} ordemJogadores={ordemJogadores} metaPontos={metaPontos} pontosVulnerabilidade={pontosVulnerabilidade} /></div></div>}
 
       {/* MODAL DE LANÇAMENTO DE PONTUAÇÃO */}
       {modalAberto && modalTime && (() => {

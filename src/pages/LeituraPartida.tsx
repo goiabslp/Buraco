@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { QrCode, List, X } from 'lucide-react';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import './leitura.css';
+import { HistoricoRodadas } from './HistoricoRodadas';
 
 type Placar = { id: string; metaPontos: number; pontosVulnerabilidade: number; data?: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
 type Sala = { codigo: string; token: string; origem?: string };
@@ -107,6 +108,6 @@ export function LeituraPartida() {
     <div className="live-difference"><small>Diferença entre as equipes</small><strong className={a > v ? 'text-azul' : v > a ? 'text-verde' : ''}>{Math.abs(a-v)} pts</strong><span>{a === v ? 'Empate' : (a > v ? nomes(placar.timeAzul) : nomes(placar.timeVerde)) + ' na frente'}</span></div>
     {erro && <p role="status">{erro} Último placar recebido.</p>}
     <button className="btn btn-secondary live-rounds-button" onClick={() => setRodadas(true)}><List size={18}/> RODADAS</button>
-    {rodadas && <div className="modal-overlay" onClick={() => setRodadas(false)}><div className="glass-panel modal-content live-history" onClick={e => e.stopPropagation()}><button className="modal-close-btn" aria-label="Fechar" onClick={() => setRodadas(false)}><X size={20}/></button><h3>Relatórios das rodadas</h3>{!placar.rodadas.length && <p>Nenhuma rodada finalizada.</p>}{[...placar.rodadas].reverse().map(r => <details key={r.numero}><summary>Rodada {r.numero} · <span className="text-azul">{r.pontosAzul}</span> × <span className="text-verde">{r.pontosVerde}</span></summary>{(['azul','verde'] as const).map(t => { const azul=t==='azul'; const total=azul?r.pontosAzul:r.pontosVerde; const mao=(azul?r.maoAzul:r.maoVerde)||0; const morto=azul?r.mortoAzul:r.mortoVerde; return <div key={t} className="live-report"><strong className={'text-'+t}>{nomes(azul?placar.timeAzul:placar.timeVerde)}</strong><span>Pontuação bruta: {total+mao+(morto?100:0)}</span><span>Pagar mão: −{mao}</span><span>Pagar morto: −{morto?100:0}</span><span>Total da rodada: {total}</span><span>Acumulado: {azul?r.acumuladoAzul:r.acumuladoVerde}</span></div>; })}</details>)}</div></div>}
+    {rodadas && <div className="modal-overlay" onClick={() => setRodadas(false)}><div className="glass-panel modal-content match-rounds-modal" role="dialog" aria-modal="true" aria-label="Histórico de rodadas" onClick={e => e.stopPropagation()}><button type="button" className="modal-close-btn" aria-label="Fechar rodadas" onClick={() => setRodadas(false)}><X size={20}/></button><h3 className="modal-title">Histórico de Rodadas</h3><HistoricoRodadas rodadas={placar.rodadas} timeAzul={placar.timeAzul} timeVerde={placar.timeVerde} ordemJogadores={placar.ordemJogadores} metaPontos={placar.metaPontos} pontosVulnerabilidade={placar.pontosVulnerabilidade} /></div></div>
   </main>;
 }

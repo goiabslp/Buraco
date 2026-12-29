@@ -83,3 +83,23 @@ export const normalizarPartidaEmAndamento = <T extends PartidaNormalizavel>(part
     timeVerde: { ...partida.timeVerde, pontuacaoTotal: totalGeralVerde },
   };
 };
+
+// As rodadas antigas não armazenavam os lançamentos individuais. Não os invente.
+export const detalharRodada = (rodada: Rodada, time: 'azul' | 'verde') => {
+  const azul = time === 'azul';
+  const total = azul ? rodada.pontosAzul : rodada.pontosVerde;
+  const acumulado = azul ? rodada.acumuladoAzul : rodada.acumuladoVerde;
+  const mao = (azul ? rodada.maoAzul : rodada.maoVerde) || 0;
+  const morto = Boolean(azul ? rodada.mortoAzul : rodada.mortoVerde);
+  const registrados = azul ? rodada.lancamentosAzul : rodada.lancamentosVerde;
+  const bruto = total + mao + (morto ? 100 : 0);
+  const lancamentos = Array.isArray(registrados) && registrados.length > 0
+    && registrados.every(Number.isFinite)
+    && registrados.reduce((soma, valor) => soma + valor, 0) === bruto
+    ? registrados : undefined;
+
+  return {
+    total, acumulado, mao, morto, bruto, lancamentos,
+    atalho: lancamentos?.length === 1 && lancamentos[0] === -300,
+  };
+};

@@ -21,6 +21,8 @@ export interface Rodada {
   pontosVerde: number;
   acumuladoAzul: number;
   acumuladoVerde: number;
+  lancamentosAzul?: number[];
+  lancamentosVerde?: number[];
   maoAzul?: number;
   maoVerde?: number;
   mortoAzul?: boolean;
@@ -398,6 +400,8 @@ function App() {
         pontosVerde: somaVerde,
         acumuladoAzul,
         acumuladoVerde,
+        lancamentosAzul: [...prev.pontosTemporariosAzul],
+        lancamentosVerde: [...prev.pontosTemporariosVerde],
         ...(maoAzul > 0 ? { maoAzul } : {}),
         ...(maoVerde > 0 ? { maoVerde } : {}),
         ...(mortoAzul ? { mortoAzul: true } : {}),
