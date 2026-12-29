@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users, List } from 'lucide-react';
+import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users, List, Pencil } from 'lucide-react';
 import { arredondarTerminadoEm5, somarRodadasBruto } from '../utils/pontuacao';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import { HistoricoRodadas } from './HistoricoRodadas';
+import { carteadorDaRodada, ordemAPartirDaRodada } from '../utils/ordem';
 
 interface PartidaPageProps {
   compartilhamento?: React.ReactNode;
@@ -61,6 +62,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
   onNovaPartidaMesmosJogadores,
   onLimparPontos,
 }) => {
+  const rodadaAtual = rodadas.length + 1;
   // Estados locais para controlar o Modal de Pontuação
   const [modalAberto, setModalAberto] = useState(false);
   const [modalTime, setModalTime] = useState<'azul' | 'verde' | null>(null);
@@ -89,11 +91,22 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
 
   // Estados para o modal de organização dos jogadores (1 a 4)
   const [modalOrdemAberto, setModalOrdemAberto] = useState(!ordemDefinida && ordemJogadores.length > 0);
-  const [ordemEdicao, setOrdemEdicao] = useState<JogadorOrdem[]>(ordemJogadores);
+  const [ordemEdicao, setOrdemEdicao] = useState<JogadorOrdem[]>(() => ordemAPartirDaRodada(ordemJogadores, rodadaAtual));
 
   useEffect(() => {
-    setOrdemEdicao(ordemJogadores);
-  }, [ordemJogadores]);
+    setOrdemEdicao(ordemAPartirDaRodada(ordemJogadores, rodadaAtual));
+  }, [ordemJogadores, rodadaAtual]);
+
+  const abrirModalOrdem = () => {
+    if (status !== 'jogando') return;
+    setOrdemEdicao(ordemAPartirDaRodada(ordemJogadores, rodadaAtual));
+    setModalOrdemAberto(true);
+  };
+
+  const cancelarEdicaoOrdem = () => {
+    setOrdemEdicao(ordemAPartirDaRodada(ordemJogadores, rodadaAtual));
+    setModalOrdemAberto(false);
+  };
 
   useEffect(() => {
     if (!ordemDefinida && ordemJogadores.length > 0) {
@@ -266,10 +279,9 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
     setMaoErro('');
   };
 
-  const rodadaAtual = rodadas.length + 1;
-  const totalJogadores = ordemJogadores.length || 4;
-  const indiceCarteador = (rodadaAtual - 1) % totalJogadores;
-  const carteadorAtual = ordemJogadores && ordemJogadores.length > 0 ? ordemJogadores[indiceCarteador] : null;
+  const carteadorAtual = status === 'finalizado' && rodadas.length
+    ? rodadas[rodadas.length - 1].carteador ?? carteadorDaRodada(ordemJogadores, rodadas.length)
+    : carteadorDaRodada(ordemJogadores, rodadaAtual);
 
   return (
     <div className="partida-container match-viewport">
@@ -327,17 +339,23 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
 
         {/* INDICADOR DE QUEM DÁ AS CARTAS NA RODADA */}
         {carteadorAtual && (
-          <div className="dealer-banner">
-            <div className="dealer-info">
-              <span className="dealer-icon">🎴</span>
-              <div className="dealer-text-single">
+          <button type="button" className="dealer-banner dealer-banner-editavel"
+            disabled={status !== 'jogando'}
+            onClick={abrirModalOrdem}
+            aria-label={status === 'jogando' ? 'Editar ordem do baralho. Carteador: ' + carteadorAtual.nome : 'Carteador: ' + carteadorAtual.nome}
+            aria-expanded={modalOrdemAberto}
+            title={status === 'jogando' ? 'Editar sequência de quem dá as cartas' : undefined}>
+            <span className="dealer-info">
+              <span className="dealer-icon" aria-hidden="true">🎴</span>
+              <span className="dealer-text-single">
                 <span className="dealer-baralho-label">BARALHO:</span>
                 <span className={`dealer-player-highlight text-${carteadorAtual.time}`}>
                   {carteadorAtual.nome.toUpperCase()}
                 </span>
-              </div>
-            </div>
-          </div>
+              </span>
+            </span>
+            {status === 'jogando' && <span className="dealer-order-edit-icon" aria-hidden="true"><Pencil size={17}/></span>}
+          </button>
         )}
 
         {/* PLACAR PRINCIPAL */}
@@ -929,18 +947,19 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
       )}
 
       {/* MODAL DE ORGANIZAÇÃO DOS JOGADORES (1 A 4) */}
-      {modalOrdemAberto && (
+      {modalOrdemAberto && status === 'jogando' && (
         <div className="modal-overlay">
-          <div className="glass-panel modal-content order-modal">
+          <div className="glass-panel modal-content order-modal" role="dialog" aria-modal="true" aria-labelledby="order-modal-title">
             <div className="card-header-accent bg-azul"></div>
+            {ordemDefinida && <button type="button" className="modal-close-btn" onClick={cancelarEdicaoOrdem} aria-label="Fechar edição da ordem"><X size={20}/></button>}
             
             <div className="order-modal-header">
               <div className="order-icon-wrapper">
                 <Users size={28} className="text-azul" />
               </div>
-              <h3 className="modal-title text-center">Organizar Jogadores (1 a 4)</h3>
+              <h3 id="order-modal-title" className="modal-title text-center">Ordem do baralho</h3>
               <p className="order-modal-subtitle text-center">
-                Defina a ordem dos jogadores na mesa. Cada rodada indicará automaticamente quem deve dar as cartas nesta sequência.
+                Organize quem dará as cartas a partir da rodada {rodadaAtual}. Use as setas para alterar a sequência.
               </p>
             </div>
 
@@ -957,9 +976,12 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                     
                     <div className="order-player-details">
                       <span className="order-player-name">{jogador.nome}</span>
-                      <span className={`order-team-pill pill-${jogador.time}`}>
-                        {jogador.time === 'azul' ? 'Time Azul' : 'Time Verde'}
-                      </span>
+                      <div className="order-player-meta">
+                        <span className={`order-team-pill pill-${jogador.time}`}>
+                          {jogador.time === 'azul' ? 'Time Azul' : 'Time Verde'}
+                        </span>
+                        <span className="order-round-label">{index === 0 ? 'Rodada atual' : 'Rodada ' + (rodadaAtual + index)}</span>
+                      </div>
                     </div>
 
                     <div className="order-move-actions">
@@ -969,6 +991,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                         disabled={isPrimeiro}
                         onClick={() => handleMoverJogador(index, 'cima')}
                         title="Subir posição"
+                        aria-label={'Subir ' + jogador.nome}
                       >
                         <ChevronUp size={16} />
                       </button>
@@ -978,6 +1001,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                         disabled={isUltimo}
                         onClick={() => handleMoverJogador(index, 'baixo')}
                         title="Descer posição"
+                        aria-label={'Descer ' + jogador.nome}
                       >
                         <ChevronDown size={16} />
                       </button>
@@ -990,17 +1014,14 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
             <div className="order-rounds-hint">
               <span className="hint-icon">💡</span>
               <span>
-                <strong>Rodízio:</strong> Rd 1: {ordemEdicao[0]?.nome || 'Jogador 1'} • Rd 2: {ordemEdicao[1]?.nome || 'Jogador 2'} • Rd 3: {ordemEdicao[2]?.nome || 'Jogador 3'} • Rd 4: {ordemEdicao[3]?.nome || 'Jogador 4'}
+                <strong>Carteador da rodada {rodadaAtual}:</strong> {ordemEdicao[0]?.nome || 'A definir'}. A sequência se repete nas próximas rodadas. {rodadas.length > 0 && 'O histórico de rodadas concluídas permanece inalterado.'}
               </span>
             </div>
 
-            <div className="modal-actions full-width-actions" style={{ marginTop: '1.25rem' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleConfirmarOrdem}
-              >
-                Confirmar Ordem
+            <div className="modal-actions order-modal-actions" style={{ marginTop: '1.25rem' }}>
+              {ordemDefinida && <button type="button" className="btn btn-secondary" onClick={cancelarEdicaoOrdem}>Cancelar</button>}
+              <button type="button" className="btn btn-primary" onClick={handleConfirmarOrdem} disabled={!ordemEdicao.length}>
+                {ordemDefinida ? 'Salvar ordem' : 'Confirmar ordem'}
               </button>
             </div>
           </div>

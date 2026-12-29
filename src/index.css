@@ -3277,3 +3277,28 @@ body {
 @media(max-width:640px){.match-viewport .header-meta{justify-content:space-between;flex-wrap:wrap}.match-viewport .meta-label,.match-viewport .round-label{font-size:.64rem}.match-viewport .live-qr-button{margin-left:2px;padding:6px}.match-viewport .score-display{font-size:clamp(2.5rem,12vw,3.8rem)}.match-viewport .team-names{font-size:clamp(.7rem,2.8vw,.9rem)}}
 @media(max-height:740px) and (max-width:640px){.partida-container.match-viewport{--match-gap:8px}.match-viewport .partida-header{padding:8px;gap:7px}.match-viewport .score-team-panel{min-height:74px;padding:6px}.match-viewport .score-display{font-size:2.55rem}.match-viewport .round-live-summary{padding:7px}.match-viewport .control-card-body{padding:7px;gap:6px}.match-viewport .control-buttons{gap:5px}.match-viewport .dealer-banner{padding:6px}.match-dock .history-section{padding:5px}}
 @media(display-mode:standalone){html,body,#root{min-height:100%;min-height:100dvh}body{background-color:#0c1320}.config-container.wizard-shell,.live-screen{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}}
+
+/* Edição do rodízio durante a partida */
+.dealer-banner-editavel { width: 100%; min-height: 47px; gap: 8px; font: inherit; color: inherit; cursor: pointer; }
+.dealer-banner-editavel:disabled { cursor: default; }
+.dealer-banner-editavel:focus-visible, .order-modal .btn-order-move:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.dealer-banner-editavel .dealer-info { flex: 1; min-width: 0; margin: 0; }
+.dealer-banner-editavel .dealer-text-single { min-width: 0; }
+.dealer-banner-editavel .dealer-player-highlight { min-width: 0; }
+.dealer-order-edit-icon { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border: 1px solid rgba(255,255,255,.16); border-radius: 9px; color: #cbd5e1; background: rgba(255,255,255,.05); }
+.dealer-banner-editavel:hover:not(:disabled) .dealer-order-edit-icon { background: rgba(255,255,255,.14); }
+.order-modal .order-player-card { gap: 10px; padding: 10px; }
+.order-modal .order-player-details { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.order-modal .order-player-name { white-space: normal; overflow-wrap: anywhere; }
+.order-player-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.order-round-label { font-size: .72rem; color: var(--text-secondary); font-weight: 600; }
+.order-modal .btn-order-move { min-width: 40px; height: 44px; }
+.order-modal-actions { display: flex; }
+.order-modal-actions .btn { flex: 1; min-height: 44px; }
+@media(max-width: 400px) {
+  .order-modal .order-player-card { gap: 6px; padding: 8px; }
+  .order-modal .order-number-badge { width: 26px; height: 26px; }
+  .order-modal .order-move-actions { gap: 3px; }
+  .order-modal .btn-order-move { min-width: 36px; }
+  .order-modal .order-player-meta { gap: 4px; }
+}

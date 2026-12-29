@@ -5,6 +5,7 @@ import { QrCode, List, X } from 'lucide-react';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import './leitura.css';
 import { HistoricoRodadas } from './HistoricoRodadas';
+import { carteadorDaRodada } from '../utils/ordem';
 
 type Placar = { id: string; metaPontos: number; pontosVulnerabilidade: number; data?: string; timeAzul: Equipe; timeVerde: Equipe; rodadas: Rodada[]; ordemJogadores: JogadorOrdem[]; status: string; vencedor: 'azul' | 'verde' | null; pontosTemporariosAzul?: number[]; pontosTemporariosVerde?: number[]; pagarMaoAzul?: number; pagarMaoVerde?: number; pagarMortoAzul?: boolean; pagarMortoVerde?: boolean };
 type Sala = { codigo: string; token: string; origem?: string };
@@ -96,7 +97,7 @@ export function LeituraPartida() {
   const nomes = (e: Equipe) => e.jogadores.map(j => j.nome).join(' / ');
   if (!placar) return <main className="live-screen"><h2>Placar ao vivo</h2><p role="status">{erro || 'Conectando à partida…'}</p><a href="#/leitura">Digitar outro código</a></main>;
   const numero = placar.status === 'finalizado' ? placar.rodadas.length : placar.rodadas.length + 1;
-  const dealer = placar.ordemJogadores[(numero - 1) % placar.ordemJogadores.length];
+  const dealer = (placar.status === 'finalizado' ? placar.rodadas[numero - 1]?.carteador : undefined) ?? carteadorDaRodada(placar.ordemJogadores, numero);
   const a = placar.timeAzul.pontuacaoTotal, v = placar.timeVerde.pontuacaoTotal;
   const parcialAzul = (placar.pontosTemporariosAzul || []).reduce((s,n)=>s+n,0) - (placar.pagarMaoAzul || 0) - (placar.pagarMortoAzul ? 100 : 0);
   const parcialVerde = (placar.pontosTemporariosVerde || []).reduce((s,n)=>s+n,0) - (placar.pagarMaoVerde || 0) - (placar.pagarMortoVerde ? 100 : 0);

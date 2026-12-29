@@ -2,6 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import type { Equipe, JogadorOrdem, Rodada } from '../App';
 import { arredondarTerminadoEm5, detalharRodada, somarRodadasBruto } from '../utils/pontuacao';
 import './historicoRodadas.css';
+import { carteadorDaRodada } from '../utils/ordem';
 
 interface HistoricoRodadasProps {
   rodadas: Rodada[];
@@ -29,7 +30,7 @@ export function HistoricoRodadas({ rodadas, timeAzul, timeVerde, ordemJogadores,
     <div className="history-reports">
       <div className="history-round-list">
         {rodadas.map((r, indice) => {
-          const carteador = ordemJogadores?.length ? ordemJogadores[(r.numero - 1) % ordemJogadores.length] : undefined;
+          const carteador = r.carteador ?? carteadorDaRodada(ordemJogadores, r.numero);
           return (
             <details className="history-round" key={r.numero}>
               <summary className="history-round-trigger">

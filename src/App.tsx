@@ -5,6 +5,7 @@ import { ConfigPage } from './pages/ConfigPage';
 import { PartidaPage } from './pages/PartidaPage';
 import { HISTORICO_JOGOS } from './data/historicoJogos';
 import { arredondarTerminadoEm5, normalizarPartidaEmAndamento, somarRodadasBruto } from './utils/pontuacao';
+import { carteadorDaRodada, ordemParaRodadas, preservarCarteadores } from './utils/ordem';
 
 export interface Jogador {
   nome: string;
@@ -23,6 +24,7 @@ export interface Rodada {
   acumuladoVerde: number;
   lancamentosAzul?: number[];
   lancamentosVerde?: number[];
+  carteador?: JogadorOrdem;
   maoAzul?: number;
   maoVerde?: number;
   mortoAzul?: boolean;
@@ -282,13 +284,17 @@ function App() {
     });
   };
 
-  // Salvar organização dos jogadores de 1 a 4
+  // Salva o rodízio a partir da rodada atual, preservando o histórico.
   const salvarOrdemJogadores = (novaOrdem: JogadorOrdem[]) => {
-    setEstado((prev) => ({
-      ...prev,
-      ordemJogadores: novaOrdem,
-      ordemDefinida: true,
-    }));
+    setEstado((prev) => {
+      if (prev.status !== 'jogando' || !novaOrdem.length || novaOrdem.length !== prev.ordemJogadores?.length) return prev;
+      return {
+        ...prev,
+        rodadas: preservarCarteadores(prev.rodadas, prev.ordemJogadores),
+        ordemJogadores: ordemParaRodadas(novaOrdem, prev.rodadas.length + 1),
+        ordemDefinida: true,
+      };
+    });
   };
 
   // Lançar pontuação de um time (permite até 2 lançamentos por rodada para cada equipe, ou inserção única de -300)
@@ -394,8 +400,10 @@ function App() {
       const acumuladoAzul = arredondarTerminadoEm5(somaGeralBrutaAzul);
       const acumuladoVerde = arredondarTerminadoEm5(somaGeralBrutaVerde);
 
+      const carteador = carteadorDaRodada(prev.ordemJogadores, prev.rodadas.length + 1);
       const novaRodada: Rodada = {
         numero: prev.rodadas.length + 1,
+        ...(carteador ? { carteador: { ...carteador } } : {}),
         pontosAzul: somaAzul,
         pontosVerde: somaVerde,
         acumuladoAzul,
