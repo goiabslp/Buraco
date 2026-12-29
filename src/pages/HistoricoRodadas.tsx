@@ -64,10 +64,6 @@ export function HistoricoRodadas({ rodadas, timeAzul, timeVerde, ordemJogadores,
                           </div>
                         )) : <p className="history-legacy-note">Lançamentos individuais não registrados nesta rodada.</p>}
                         <div className="round-report-row">
-                          <span className="report-row-label">Pontuação bruta</span>
-                          <span className="report-row-value">{pontos(d.bruto)}</span>
-                        </div>
-                        <div className="round-report-row">
                           <span className="report-row-label">Pagar mão</span>
                           <span className={'report-row-value ' + (d.mao ? 'text-danger' : 'text-muted')}>{pontos(-d.mao)}</span>
                         </div>
