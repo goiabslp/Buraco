@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, CheckCircle2, Trash2, X, ChevronUp, ChevronDown, Users, List, Pencil } from 'lucide-react';
+import { Undo2, RotateCcw, Plus, Trophy, Award, AlertTriangle, Trash2, X, ChevronUp, ChevronDown, Users, List, Pencil } from 'lucide-react';
 import { arredondarTerminadoEm5, somarRodadasBruto } from '../utils/pontuacao';
 import type { Equipe, Rodada, JogadorOrdem } from '../App';
 import { HistoricoRodadas } from './HistoricoRodadas';
@@ -456,7 +456,6 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
           const completo = isAzul ? azulCompleto : verdeCompleto;
           const maoValor = isAzul ? pagarMaoAzul : pagarMaoVerde;
           const mortoPago = isAzul ? pagarMortoAzul : pagarMortoVerde;
-          const somaBase = pontosTemp.reduce((acc, v) => acc + v, 0);
           const temAlgoLancado = pontosTemp.length > 0 || maoValor > 0 || mortoPago;
 
           return (
@@ -465,27 +464,6 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
               <div className="control-card-body">
                 {vulneravel && <span className="tag-vulneravel">VULNERÁVEL</span>}
                 <h3>{isAzul ? 'Time Azul' : 'Time Verde'}</h3>
-
-                {/* Indicador de pontos lançados na rodada (débitos de Mão/Morto computam apenas no bloco acima) */}
-                {pontosTemp.length > 0 && (
-                  <div className="round-status-box">
-                    <div className="round-status-content">
-                      {pontosTemp.length === 1 && pontosTemp[0] === -300 ? (
-                        <div className={`status-launched-${time}`}>
-                          <CheckCircle2 size={16} /> Lançado: <span>-300 pts</span>
-                        </div>
-                      ) : pontosTemp.length === 1 ? (
-                        <div className={`status-launched-${time}`}>
-                          <CheckCircle2 size={16} /> 1º Lançamento: <span>{pontosTemp[0]} pts</span>
-                        </div>
-                      ) : (
-                        <div className={`status-launched-${time}`}>
-                          <CheckCircle2 size={16} /> Lançado: <span>{somaBase} pts</span> ({formatarLancamentos(pontosTemp)})
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
 
                 <div className="control-buttons">
                   {!completo && (
