@@ -474,7 +474,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                         onClick={() => abrirModalPontuacao(time)}
                         disabled={status === 'finalizado'}
                       >
-                        <Plus size={18} /> {pontosTemp.length === 1 ? 'Adicionar 2º Ponto' : 'Adicionar Pontos'}
+                        <Plus size={18} /> {pontosTemp.length === 1 ? 'Adicionar Cartas' : 'Adicionar Mesa'}
                       </button>
                       
                       <button 
@@ -611,7 +611,7 @@ export const PartidaPage: React.FC<PartidaPageProps> = ({
                   {isAzul ? 'Time Azul' : 'Time Verde'}
                 </span>
                 <h3 className="modal-title" style={{ marginTop: 0, marginBottom: 0 }}>
-                  Rodada {rodadaAtual} • {pontosEquipe.length + 1}º Lançamento
+                  Rodada {rodadaAtual} • {pontosEquipe.length === 0 ? 'Mesa' : 'Cartas'}
                 </h3>
               </div>
               <div className={`modal-players-highlight text-${modalTime}`}>

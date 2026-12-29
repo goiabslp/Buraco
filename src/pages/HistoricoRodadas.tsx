@@ -59,7 +59,7 @@ export function HistoricoRodadas({ rodadas, timeAzul, timeVerde, ordemJogadores,
                       <div className="round-report-rows">
                         {d.lancamentos ? d.lancamentos.map((valor, i) => (
                           <div className="round-report-row" key={i}>
-                            <span className="report-row-label">{d.atalho ? 'Atalho -300' : (i + 1) + 'º lançamento'}</span>
+                            <span className="report-row-label">{d.atalho ? 'Atalho -300' : i === 0 ? 'Mesa' : 'Cartas'}</span>
                             <span className="report-row-value">{pontos(valor)}</span>
                           </div>
                         )) : <p className="history-legacy-note">Lançamentos individuais não registrados nesta rodada.</p>}
